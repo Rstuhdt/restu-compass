@@ -923,8 +923,11 @@ details.rc-disclosure-bar[open] > summary::after {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 14px 12px;
-  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 12px 11px;
+  gap: 9px;
 }
 
 .rc-brand-row {
@@ -984,7 +987,7 @@ details.rc-disclosure-bar[open] > summary::after {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border-radius: var(--radius-control);
   background: var(--bg-surface-secondary);
   border: 0.5px solid var(--separator);
@@ -1048,8 +1051,8 @@ details.rc-disclosure-bar[open] > summary::after {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: 5px 9px;
   border-radius: var(--radius-control);
   background: var(--bg-surface-secondary);
   border: 0.5px solid var(--separator);
@@ -1096,7 +1099,7 @@ details.rc-disclosure-bar[open] > summary::after {
   padding-right: 2px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .rc-nav-section-label {
@@ -1121,8 +1124,8 @@ details.rc-disclosure-bar[open] > summary::after {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   border-radius: var(--radius-control);
   color: var(--label-primary);
   font-size: 13.5px;
@@ -1200,11 +1203,11 @@ details.rc-disclosure-bar[open] > summary::after {
 }
 
 .rc-sidebar-footer {
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 0.5px solid var(--separator);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .rc-sidebar-utility-grid {
@@ -1244,7 +1247,8 @@ details.rc-disclosure-bar[open] > summary::after {
 }
 
 #app-shell.sidebar-collapsed .rc-sidebar-inner {
-  padding: 14px 10px;
+  padding: 12px 10px;
+  gap: 8px;
   align-items: center;
 }
 
@@ -1252,6 +1256,11 @@ details.rc-disclosure-bar[open] > summary::after {
   flex-direction: column;
   gap: 8px;
   padding: 0;
+  width: 100%;
+}
+
+#app-shell.sidebar-collapsed .rc-brand-identity {
+  justify-content: center;
 }
 
 #app-shell.sidebar-collapsed .rc-nav-item,
@@ -1280,6 +1289,10 @@ details.rc-disclosure-bar[open] > summary::after {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 0;
+  align-items: stretch;
+}
+
+.rc-kpi-grid:has(.rc-kpi-card.is-expanded) {
   align-items: start;
 }
 
@@ -1391,6 +1404,7 @@ details.rc-disclosure-bar[open] > summary::after {
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -3327,7 +3341,7 @@ html.rc-auth-locked #auth-gate-overlay,
   </style>
 </head>
 <body>
-<div id="app-shell">
+<div id="app-shell" class="sidebar-collapsed">
   <aside id="sidebar" class="apple-glass" aria-label="Sidebar Navigation"></aside>
   <div id="main-wrapper">
     <main id="view-container" role="main" tabindex="-1"></main>
@@ -18988,7 +19002,7 @@ html.rc-auth-locked #auth-gate-overlay,
      ------------------------------------------------------------------------ */
   var _activeCleanup = null;
   var _isInternalNav = false;
-  var _sidebarCollapsed = false;
+  var _sidebarCollapsed = true;
 
   function applyThemeToDOM(theme) {
     var t = theme === 'dark' ? 'dark' : 'light';
@@ -19034,6 +19048,8 @@ html.rc-auth-locked #auth-gate-overlay,
   function renderSidebar() {
     var el = document.getElementById('sidebar');
     if (!el) return;
+    var shellEl = document.getElementById('app-shell');
+    if (shellEl) shellEl.classList.toggle('sidebar-collapsed', _sidebarCollapsed);
     var st = getState();
     var activeView = st.activeView || 'dashboard';
     var activeTrack = normalizeTrackCode(st.globalTrackFilter || 'ALL') || 'ALL';
@@ -19081,7 +19097,7 @@ html.rc-auth-locked #auth-gate-overlay,
       '        <div class="rc-brand-name">RESTU COMPASS</div>',
       '      </div>',
       '    </div>',
-      '    <button type="button" class="apple-btn apple-btn-ghost apple-btn-icon" id="rc-sidebar-collapse-btn" title="Ciutkan / Lebarkan Sidebar" aria-label="Toggle Sidebar">',
+      '    <button type="button" class="apple-btn apple-btn-ghost apple-btn-icon" id="rc-sidebar-collapse-btn" title="' + (_sidebarCollapsed ? 'Lebarkan Sidebar' : 'Ciutkan Sidebar') + '" aria-label="Toggle Sidebar" aria-expanded="' + (!_sidebarCollapsed ? 'true' : 'false') + '">',
       '      ' + global.RC_ICONS.sidebarToggle,
       '    </button>',
       '  </div>',
@@ -19147,6 +19163,11 @@ html.rc-auth-locked #auth-gate-overlay,
         _sidebarCollapsed = !_sidebarCollapsed;
         var shell = document.getElementById('app-shell');
         if (shell) shell.classList.toggle('sidebar-collapsed', _sidebarCollapsed);
+        collapseBtn.setAttribute('aria-expanded', !_sidebarCollapsed ? 'true' : 'false');
+        collapseBtn.setAttribute('title', _sidebarCollapsed ? 'Lebarkan Sidebar' : 'Ciutkan Sidebar');
+        setTimeout(function () {
+          try { global.dispatchEvent(new Event('resize')); } catch (_) {}
+        }, 300);
       });
     }
 
@@ -21118,15 +21139,27 @@ html.rc-auth-locked #auth-gate-overlay,
     } catch (_) {}
     try {
       if (cleanEmail && rawPassword && global.RC_SYNC && typeof global.RC_SYNC.getConfig === 'function') {
-        var cfg = global.RC_SYNC.getConfig() || {};
-        if (cfg.apiUrl && !cfg.syncKey) {
-          var derivedKey = 'rc_live_' + sha256Hex('rc_sync_v2|' + cleanEmail + '|' + rawPassword + '|' + (cfg.workspaceId || 'ws_restu_hidayat_2026'));
-          global.RC_SYNC.setConfig({ syncKey: derivedKey });
-          if (typeof global.RC_SYNC.init === 'function') global.RC_SYNC.init();
-          if (typeof global.RC_SYNC.syncNow === 'function') global.RC_SYNC.syncNow('login');
-          if (global.RC_CAL_DB && typeof global.RC_CAL_DB.syncFromCloud === 'function') {
-            global.RC_CAL_DB.syncFromCloud({ reason: 'login' });
+        var applyLoginSync = function () {
+          var cfg = global.RC_SYNC.getConfig() || {};
+          if (cfg.apiUrl && !cfg.syncKey) {
+            var derivedKey = 'rc_live_' + sha256Hex('rc_sync_v2|' + cleanEmail + '|' + rawPassword + '|' + (cfg.workspaceId || 'ws_restu_hidayat_2026'));
+            Promise.resolve(global.RC_SYNC.setConfig({ syncKey: derivedKey })).then(function () {
+              if (typeof global.RC_SYNC.syncNow === 'function') global.RC_SYNC.syncNow('login');
+              if (global.RC_CAL_DB && typeof global.RC_CAL_DB.syncFromCloud === 'function') {
+                global.RC_CAL_DB.syncFromCloud({ reason: 'login' });
+              }
+            });
+          } else if (cfg.apiUrl && cfg.syncKey) {
+            if (typeof global.RC_SYNC.syncNow === 'function') global.RC_SYNC.syncNow('login');
+            if (global.RC_CAL_DB && typeof global.RC_CAL_DB.syncFromCloud === 'function') {
+              global.RC_CAL_DB.syncFromCloud({ reason: 'login' });
+            }
           }
+        };
+        if (typeof global.RC_SYNC.init === 'function') {
+          Promise.resolve(global.RC_SYNC.init()).then(applyLoginSync);
+        } else {
+          applyLoginSync();
         }
       }
     } catch (_) {}
@@ -21604,8 +21637,9 @@ html.rc-auth-locked #auth-gate-overlay,
       '.rc-slicer-reset-btn:hover { background: color-mix(in srgb, var(--apple-red) 10%, transparent); }',
 
       /* Zona B: Minimal Liquid Glass Hero KPI Cards + Animated Expandable Breakdown */
-      '.rc-dash-root .rc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 0; align-items: start; }',
-      '.rc-dash-root .rc-kpi-card { background: linear-gradient(155deg, color-mix(in srgb, var(--bg-surface) 92%, rgba(255, 255, 255, 0.92)) 0%, var(--bg-surface) 100%); -webkit-backdrop-filter: saturate(200%) blur(26px); backdrop-filter: saturate(200%) blur(26px); border-radius: 20px; border: 1px solid var(--glass-border); box-shadow: var(--shadow-card); padding: 15px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 108px; min-width: 0; overflow: hidden; position: relative; transition: transform 240ms var(--spring-bouncy), box-shadow 220ms var(--spring-snappy), border-color 180ms ease; }',
+      '.rc-dash-root .rc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 0; align-items: stretch; }',
+      '.rc-dash-root .rc-kpi-grid:has(.rc-kpi-card.is-expanded) { align-items: start; }',
+      '.rc-dash-root .rc-kpi-card { background: linear-gradient(155deg, color-mix(in srgb, var(--bg-surface) 92%, rgba(255, 255, 255, 0.92)) 0%, var(--bg-surface) 100%); -webkit-backdrop-filter: saturate(200%) blur(26px); backdrop-filter: saturate(200%) blur(26px); border-radius: 20px; border: 1px solid var(--glass-border); box-shadow: var(--shadow-card); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 112px; min-width: 0; overflow: hidden; position: relative; transition: transform 240ms var(--spring-bouncy), box-shadow 220ms var(--spring-snappy), border-color 180ms ease; }',
       '[data-theme="dark"] .rc-dash-root .rc-kpi-card { background: linear-gradient(155deg, rgba(36, 44, 66, 0.76) 0%, rgba(22, 26, 40, 0.68) 100%); box-shadow: var(--shadow-card); }',
       '.rc-dash-root .rc-kpi-card.is-clickable { cursor: pointer; }',
       '.rc-dash-root .rc-kpi-card.is-clickable:hover { transform: translateY(-3px) scale(1.008); box-shadow: var(--shadow-card-hover); border-color: color-mix(in srgb, var(--accent-primary) 32%, var(--glass-border)); }',
@@ -21617,16 +21651,18 @@ html.rc-auth-locked #auth-gate-overlay,
       '.rc-kpi-jump-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9999px; border: 0.5px solid color-mix(in srgb, var(--accent-primary) 26%, transparent); background: var(--accent-tint-bg); color: var(--accent-primary); font-size: 11px; font-weight: 600; cursor: pointer; transition: transform 160ms var(--spring-snappy), background-color 140ms ease; }',
       '.rc-kpi-jump-btn:hover { transform: translateX(2px); }',
       '.rc-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }',
-      '.rc-kpi-kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; color: var(--label-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.rc-kpi-main-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }',
-      '.rc-dash-root .rc-kpi-value { font-family: var(--font-display); font-size: clamp(19px, 1.85vw, 25px); font-weight: 700; line-height: 1.1; letter-spacing: -0.022em; font-variant-numeric: tabular-nums; color: var(--label-primary); white-space: nowrap; min-width: 0; }',
+      '.rc-kpi-top .apple-pill { flex-shrink: 0; padding: 2px 7px; font-size: 10.5px; }',
+      '.rc-kpi-kicker { font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--label-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.rc-kpi-main-row { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; min-width: 0; }',
+      '.rc-dash-root .rc-kpi-value { font-family: var(--font-display); font-size: clamp(18px, 1.75vw, 24px); font-weight: 700; line-height: 1.1; letter-spacing: -0.022em; font-variant-numeric: tabular-nums; color: var(--label-primary); white-space: nowrap; min-width: 0; }',
       '.rc-kpi-micro { flex-shrink: 0; max-width: 100%; display: flex; align-items: center; justify-content: flex-end; }',
+      '.rc-kpi-spark-svg { width: clamp(54px, 5.2vw, 86px); height: 30px; display: block; flex-shrink: 0; }',
       '.rc-kpi-stack-bar { display: flex; width: 78px; max-width: 100%; height: 7px; border-radius: 9999px; overflow: hidden; gap: 1.5px; background: var(--bg-surface-secondary); padding: 1px; }',
       '.rc-kpi-stack-seg { height: 100%; border-radius: 9999px; transition: width 420ms var(--spring-snappy); }',
       '.rc-kpi-gauge-wrap { width: auto; min-width: 66px; max-width: 82px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }',
       '.rc-kpi-gauge-track { width: 100%; height: 7px; border-radius: 9999px; background: var(--bg-surface-secondary); overflow: hidden; }',
       '.rc-kpi-gauge-fill { height: 100%; border-radius: 9999px; transition: width 420ms var(--spring-snappy); }',
-      '.rc-fitness-svg { width: 52px; height: 52px; display: block; transform: rotate(-90deg); }',
+      '.rc-fitness-svg { width: 48px; height: 48px; display: block; transform: rotate(-90deg); }',
       '.rc-fitness-ring-anim { transition: stroke-dashoffset 750ms var(--spring-snappy); }',
       '.rc-dash-root .rc-kpi-sub { font-size: 12px; color: var(--label-secondary); line-height: 1.38; font-variant-numeric: tabular-nums; }',
 
@@ -24922,7 +24958,7 @@ html.rc-auth-locked #auth-gate-overlay,
       '    <div class="rc-kpi-main-row">',
       '      <div class="rc-kpi-value" id="rc-kpi-val-comp">' + (biModel.M_TopYear1CompIDR > 0 ? esc(fmtCompactIDR(biModel.M_TopYear1CompIDR)) : 'Rp0') + '</div>',
       '      <div class="rc-kpi-micro">',
-      '        <svg width="100" height="32" viewBox="0 0 100 32" aria-hidden="true">',
+      '        <svg class="rc-kpi-spark-svg" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">',
       '          <polyline points="' + sparkPts + '" fill="none" stroke="var(--accent-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
       '        </svg>',
       '      </div>',

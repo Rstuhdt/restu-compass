@@ -3,6 +3,16 @@ import { test, expect } from '@playwright/test';
 const EXPECTED_EMAIL = 'restuhidayatacc@gmail.com';
 const EXPECTED_PASS = '1!Restupath';
 
+async function unlockAuthGate(page) {
+  await page.waitForSelector('#rc-auth-form', { state: 'visible', timeout: 15000 });
+  await expect(page.locator('#auth-gate-overlay')).toHaveClass(/is-visible/);
+  await page.fill('#rc-auth-email', EXPECTED_EMAIL);
+  await page.fill('#rc-auth-password', EXPECTED_PASS);
+  await page.locator('#rc-auth-submit').scrollIntoViewIfNeeded();
+  await page.click('#rc-auth-submit');
+  await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/, { timeout: 15000 });
+}
+
 test.describe('RESTU COMPASS Functional Auth, Database & Parser Hardening Suite', () => {
   test('FUNC-T01: Email + Password login rejects invalid credentials, unlocks with 1!Restupath, and removes Zero-Trust copy', async ({ page }) => {
     await page.goto('/restu-compass/');
@@ -54,10 +64,7 @@ test.describe('RESTU COMPASS Functional Auth, Database & Parser Hardening Suite'
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
     await page.goto('/restu-compass/');
-    await page.fill('#rc-auth-email', EXPECTED_EMAIL);
-    await page.fill('#rc-auth-password', EXPECTED_PASS);
-    await page.click('#rc-auth-submit');
-    await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/);
+    await unlockAuthGate(page);
 
     await page.evaluate(() => {
       window.RC_UI.openCloudSyncModal('koneksi');
@@ -79,10 +86,7 @@ test.describe('RESTU COMPASS Functional Auth, Database & Parser Hardening Suite'
 
   test('FUNC-T03: Consistent pill buttons, neutral Liquid Glass cards/stats, no Aturan Paralel 2030 button, and live device date sync', async ({ page }) => {
     await page.goto('/restu-compass/');
-    await page.fill('#rc-auth-email', EXPECTED_EMAIL);
-    await page.fill('#rc-auth-password', EXPECTED_PASS);
-    await page.click('#rc-auth-submit');
-    await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/);
+    await unlockAuthGate(page);
 
     // Dashboard: default Action Deck anchor is today, and buttons are pill-shaped with Liquid Glass
     const dashAudit = await page.evaluate(() => {

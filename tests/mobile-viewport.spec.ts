@@ -60,12 +60,20 @@ async function navigateToRoute(page, routeKey) {
       }
     }, routeKey);
   }
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 260);
-      })
-  );
+  await page.evaluate(async () => {
+    const vc = document.getElementById('view-container');
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    if (vc && typeof vc.getAnimations === 'function') {
+      const anims = vc.getAnimations().filter((a) => a.playState === 'running');
+      if (anims.length) {
+        await Promise.race([
+          Promise.allSettled(anims.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 800))
+        ]);
+      }
+    }
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
 }
 
 test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite', () => {

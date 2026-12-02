@@ -3018,7 +3018,9 @@
     }
 
     setTimeout(function () {
-      if (emailEl && !isSessionAuthenticated()) emailEl.focus();
+      var active = document.activeElement;
+      var userFocused = active && active !== document.body && active !== document.documentElement;
+      if (emailEl && !userFocused && !isSessionAuthenticated()) emailEl.focus();
     }, 60);
   }
 

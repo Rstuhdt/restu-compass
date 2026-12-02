@@ -1,0 +1,11 @@
+title = "RESTU COMPASS Gitleaks Allowlist"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public non-secret IndexedDB vault store key identifiers"
+regexTarget = "match"
+regexes = [
+  '''rc_cal_pending_ops_v1'''
+]

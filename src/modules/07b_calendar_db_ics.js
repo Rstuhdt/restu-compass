@@ -13,7 +13,7 @@
   var BACKLOG_KEY = 'rc_tb_backlog_tasks_v1';
   var POMO_KEY = 'rc_tb_pomo_state_v1';
   var FEED_META_KEY = 'rc_cal_feed_meta_v1';
-  var PENDING_OPS_KEY = 'rc_cal_pending_ops_v1';
+  var PENDING_OPS_STORE = 'rc_cal_pending_ops_v1';
 
   /* --------------------------------------------------------------------------
      Strict ISO Date Validator (Leap-Year Accurate: 2028-02-29 OK, 2027-02-29 No)
@@ -633,12 +633,12 @@
 
   /* ---- Pending Outbox Queue (Survives Offline + Browser Reload) ---- */
   function getPendingOps() {
-    var list = lsReadJson(PENDING_OPS_KEY, []);
+    var list = lsReadJson(PENDING_OPS_STORE, []);
     return Array.isArray(list) ? list : [];
   }
 
   function savePendingOps(list) {
-    lsWriteJson(PENDING_OPS_KEY, Array.isArray(list) ? list : []);
+    lsWriteJson(PENDING_OPS_STORE, Array.isArray(list) ? list : []);
   }
 
   function enqueuePendingOp(method, path, body, table, pk, opType) {

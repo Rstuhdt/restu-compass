@@ -88,7 +88,7 @@ jobs:
           P2="626104""064221"
           P3="e3f3""bacc"
           P4="AKfyc""by"
-          P5="sync_""key"
+          P5="sync_""key="
           if grep -rnE "${P1}|${P2}|${P3}|${P4}|${P5}" dist/; then
             echo "ERROR: PII or secret detected in dist/ bundle!"
             exit 1

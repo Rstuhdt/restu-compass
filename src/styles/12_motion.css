@@ -28,22 +28,22 @@
   --dur-toast: 440ms;
   --dur-settle: 340ms;
 
-  /* 3-Tier Liquid Glass Material Tokens (Light Mode) */
-  --rc-glass-tier1-bg: rgba(255, 255, 255, 0.72);
-  --rc-glass-tier1-rim: inset 0 1px 0 rgba(255, 255, 255, 0.82), inset 0 -0.5px 0 rgba(15, 36, 78, 0.08);
-  --rc-glass-tier2-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 250, 255, 0.74) 100%);
-  --rc-glass-tier2-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(14, 34, 72, 0.06), 0 10px 28px rgba(14, 34, 72, 0.075);
-  --rc-glass-tier3-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 245, 255, 0.84) 100%);
-  --rc-glass-tier3-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.98), inset 0 -0.5px 0 rgba(15, 36, 78, 0.08), 0 8px 24px rgba(14, 34, 72, 0.14);
+  /* 3-Tier Clean Neutral Surface Tokens (Light Mode) */
+  --rc-glass-tier1-bg: rgba(255, 255, 255, 0.88);
+  --rc-glass-tier1-rim: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -0.5px 0 rgba(0, 0, 0, 0.06);
+  --rc-glass-tier2-bg: rgba(255, 255, 255, 0.92);
+  --rc-glass-tier2-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -0.5px 0 rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.05);
+  --rc-glass-tier3-bg: rgba(255, 255, 255, 0.98);
+  --rc-glass-tier3-rim: inset 0 1px 0 #FFFFFF, inset 0 -0.5px 0 rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="dark"] {
-  --rc-glass-tier1-bg: rgba(18, 24, 38, 0.68);
-  --rc-glass-tier1-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -0.5px 0 rgba(0, 0, 0, 0.35);
-  --rc-glass-tier2-bg: linear-gradient(155deg, rgba(36, 44, 66, 0.74) 0%, rgba(20, 25, 38, 0.62) 100%);
-  --rc-glass-tier2-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.34), 0 12px 30px rgba(0, 0, 0, 0.32);
-  --rc-glass-tier3-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.11) 100%);
-  --rc-glass-tier3-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0 rgba(0, 0, 0, 0.36), 0 10px 26px rgba(0, 0, 0, 0.42);
+  --rc-glass-tier1-bg: rgba(24, 24, 27, 0.88);
+  --rc-glass-tier1-rim: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -0.5px 0 rgba(0, 0, 0, 0.35);
+  --rc-glass-tier2-bg: rgba(28, 28, 31, 0.90);
+  --rc-glass-tier2-rim: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.34), 0 10px 28px rgba(0, 0, 0, 0.36);
+  --rc-glass-tier3-bg: rgba(255, 255, 255, 0.16);
+  --rc-glass-tier3-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -0.5px 0 rgba(0, 0, 0, 0.36), 0 8px 20px rgba(0, 0, 0, 0.40);
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
@@ -102,19 +102,10 @@ body {
 }
 
 body::before {
-  content: "";
-  position: fixed;
-  top: -60px;
-  left: -16px;
-  width: calc(100% + 32px);
-  height: calc(100lvh + 120px);
-  z-index: 0;
-  pointer-events: none;
-  background-image: var(--bg-mesh);
-  background-repeat: no-repeat;
-  background-size: cover;
-  transform: translate3d(0, 0, 0) scale(1.04);
-  animation: rcAmbientMeshDrift 28s ease-in-out infinite alternate;
+  content: none;
+  display: none;
+  background-image: none;
+  animation: none;
 }
 
 @media (min-width: 768px) {
@@ -350,14 +341,14 @@ html.rc-theme-transitioning *::after {
 
 .rc-segmented-thumb.is-gliding {
   will-change: transform;
-  filter: brightness(1.06);
-  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
-              0 10px 26px rgba(0, 122, 255, 0.18);
+  filter: brightness(1.03);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98),
+              0 6px 18px rgba(0, 0, 0, 0.10);
 }
 
 [data-theme="dark"] .rc-segmented-thumb.is-gliding {
-  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
-              0 10px 28px rgba(10, 132, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26),
+              0 8px 22px rgba(0, 0, 0, 0.42);
 }
 
 .rc-segmented-thumb.is-scrubbing {
@@ -381,10 +372,10 @@ html.rc-theme-transitioning *::after {
   top: 0;
   left: 0;
   border-radius: 13px;
-  background: linear-gradient(135deg, rgba(0, 122, 255, 0.16) 0%, rgba(90, 200, 250, 0.14) 100%);
-  border: 0.5px solid rgba(0, 122, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72),
-              0 6px 18px rgba(0, 122, 255, 0.12);
+  background: rgba(0, 0, 0, 0.055);
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8),
+              0 2px 8px rgba(0, 0, 0, 0.04);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -395,10 +386,10 @@ html.rc-theme-transitioning *::after {
 }
 
 [data-theme="dark"] .rc-nav-active-lens {
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.28) 0%, rgba(90, 200, 250, 0.16) 100%);
-  border-color: rgba(110, 195, 255, 0.30);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
-              0 8px 22px rgba(0, 0, 0, 0.32);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 4px 12px rgba(0, 0, 0, 0.24);
 }
 
 .rc-nav-active-lens.is-ready {

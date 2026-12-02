@@ -56,7 +56,7 @@
   docEl.setAttribute('data-theme', theme);
   var themeMeta = document.getElementById('rc-theme-color') || document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', theme === 'dark' ? '#070A12' : '#E0EBF8');
+    themeMeta.setAttribute('content', theme === 'dark' ? '#0D0D10' : '#F5F5F7');
   }
   try {
     if (!(window.sessionStorage && window.sessionStorage.getItem('rc_auth_session_v1') === 'verified')) {

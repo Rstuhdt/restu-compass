@@ -72,7 +72,7 @@
 
   function syncThemeColor(theme) {
     var t = theme === 'dark' ? 'dark' : 'light';
-    var color = t === 'dark' ? '#070A12' : '#E0EBF8';
+    var color = t === 'dark' ? '#0D0D10' : '#F5F5F7';
     var meta = document.getElementById('rc-theme-color') || document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', color);

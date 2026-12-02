@@ -1,12 +1,12 @@
 {
   "name": "RESTU COMPASS",
   "short_name": "RESTU COMPASS",
-  "description": "Personal Career Operating System (Zero-Knowledge E2EE)",
+  "description": "Personal Career Operating System",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F2F6FC",
-  "theme_color": "#F2F6FC",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
   "orientation": "any",
   "icons": [
     {

@@ -354,7 +354,7 @@
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-card);
 }
-[data-theme="dark"] .rc-gantt-scroll { background: linear-gradient(155deg, rgba(36, 44, 66, 0.76) 0%, rgba(22, 26, 40, 0.68) 100%); }
+[data-theme="dark"] .rc-gantt-scroll { background: rgba(28, 28, 31, 0.90); }
 .rc-gantt-canvas-inner {
   position: relative;
   width: max-content;
@@ -718,7 +718,7 @@ thead th.is-anchor-col { background: color-mix(in srgb, var(--apple-red) 9%, var
   box-shadow: var(--shadow-card); cursor: pointer;
   transition: transform var(--dur-base) var(--spring-snappy), box-shadow var(--dur-base) var(--spring-snappy), border-color var(--dur-fast) ease;
 }
-[data-theme="dark"] .rc-gantt-dep-card { background: linear-gradient(155deg, rgba(36, 44, 66, 0.76) 0%, rgba(22, 26, 40, 0.68) 100%); }
+[data-theme="dark"] .rc-gantt-dep-card { background: rgba(28, 28, 31, 0.90); }
 .rc-gantt-dep-card:hover, .rc-gantt-dep-card.is-dep-active {
   transform: translateY(-2px); box-shadow: var(--shadow-card-hover);
   border-color: color-mix(in srgb, var(--accent-primary) 42%, var(--separator));

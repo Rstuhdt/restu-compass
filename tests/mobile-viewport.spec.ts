@@ -294,9 +294,16 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
     const afterSheetY = await page.evaluate(() => window.scrollY);
     expect(Math.abs(afterSheetY - beforeY)).toBeLessThanOrEqual(2);
 
-    // Verify dynamic theme-color sync between Light (#E0EBF8) and Dark (#070A12)
+    // Verify dynamic theme-color sync between Light (#F5F5F7) and Dark (#0D0D10) & zero background mesh
     const initialThemeColor = await page.locator('#rc-theme-color').getAttribute('content');
-    expect(['#E0EBF8', '#070A12']).toContain(initialThemeColor);
+    expect(['#F5F5F7', '#0D0D10']).toContain(initialThemeColor);
+    const bgState = await page.evaluate(() => ({
+      meshVar: getComputedStyle(document.documentElement).getPropertyValue('--bg-mesh').trim(),
+      bodyBgImg: getComputedStyle(document.body).backgroundImage,
+      beforeContent: getComputedStyle(document.body, '::before').content
+    }));
+    expect(bgState.meshVar).toBe('none');
+    expect(bgState.bodyBgImg).toBe('none');
 
     await moreTab.click();
     await expect(page.locator('#mobile-sheet-modal')).toHaveClass(/open/);
@@ -308,7 +315,7 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       );
       const dataTheme = await page.locator('html').getAttribute('data-theme');
       const updatedMetaColor = await page.locator('#rc-theme-color').getAttribute('content');
-      expect(updatedMetaColor).toBe(dataTheme === 'dark' ? '#070A12' : '#E0EBF8');
+      expect(updatedMetaColor).toBe(dataTheme === 'dark' ? '#0D0D10' : '#F5F5F7');
     }
 
     // Verify keyboard open class hides floating tabbar after CSS transition completes

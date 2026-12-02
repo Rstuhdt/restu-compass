@@ -23,7 +23,7 @@
     bi03ShowPrep: false,     // false (Org only) | true (+ Study/Prep hours)
     bi06Category: 'ALL',     // 'ALL' | 'Lomba' | 'Sertifikasi' | 'Beasiswa'
     bi08Metric: 'all',       // 'all' | 'ipk' | 'skd' | 'toefl' | 'riset'
-    upNextAnchor: 'kickoff', // 'kickoff' | 'today'
+    upNextAnchor: 'today',   // 'today' | 'kickoff'
     zoneETab: 'scholarships',// 'scholarships' | 'audit'
     auditSubTab: 'all',      // 'all' | 'duplications' | 'scheduleConflicts' | 'excludedItems'
     enginePref: 'auto'       // 'auto' | 'svg'
@@ -57,6 +57,11 @@
      ------------------------------------------------------------------------ */
   function getUI() {
     return global.RC_UI || {};
+  }
+
+  function getLocalTodayISO() {
+    var now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
   }
 
   function getIcons() {
@@ -938,7 +943,7 @@
       return String(a.date || '').localeCompare(String(b.date || ''));
     });
 
-    var todayISO = new Date().toISOString().slice(0, 10);
+    var todayISO = getLocalTodayISO();
     var milestoneCal = filteredCal.filter(function (ev) { return !ev.isRoutine; });
     var calPool = milestoneCal.length >= 7 ? milestoneCal : filteredCal;
     var kickoffList = calPool.filter(function (ev) { return String(ev.date || '') >= '2027-01-01'; }).slice(0, 7);
@@ -3542,8 +3547,8 @@
       '      <div class="rc-card-controls">',
       '        <div class="rc-segmented" id="rc-upnext-anchor-seg" role="group" aria-label="Anchor Tanggal Up Next">',
       '          <span class="rc-segmented-thumb" aria-hidden="true"></span>',
-      '          <button type="button" class="rc-segmented-btn' + (_uiState.upNextAnchor === 'kickoff' ? ' active' : '') + '" data-upnext-anchor="kickoff">Kickoff Jan 2027</button>',
       '          <button type="button" class="rc-segmented-btn' + (_uiState.upNextAnchor === 'today' ? ' active' : '') + '" data-upnext-anchor="today">Hari Ini</button>',
+      '          <button type="button" class="rc-segmented-btn' + (_uiState.upNextAnchor === 'kickoff' ? ' active' : '') + '" data-upnext-anchor="kickoff">Kickoff Jan 2027</button>',
       '        </div>',
       '      </div>',
       '    </div>',
@@ -4009,7 +4014,7 @@
       // Up Next Anchor Switch
       var ancBtn = target.closest('[data-upnext-anchor]');
       if (ancBtn) {
-        _uiState.upNextAnchor = ancBtn.getAttribute('data-upnext-anchor') || 'kickoff';
+        _uiState.upNextAnchor = ancBtn.getAttribute('data-upnext-anchor') || 'today';
         rootEl.querySelectorAll('[data-upnext-anchor]').forEach(function (b) {
           b.classList.toggle('active', b.getAttribute('data-upnext-anchor') === _uiState.upNextAnchor);
         });
@@ -4044,7 +4049,7 @@
         }
         if (evObj && store && typeof store.addTimeboxBlock === 'function') {
           store.addTimeboxBlock({
-            date: evObj.date || '2027-01-06',
+            date: evObj.date || getLocalTodayISO(),
             startHour: 9,
             durationMin: 90,
             title: evObj.title || evObj.program || 'Agenda Karier',

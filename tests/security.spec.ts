@@ -77,6 +77,87 @@ test.describe('RESTU COMPASS Functional Auth, Database & Parser Hardening Suite'
     expect(errors).toEqual([]);
   });
 
+  test('FUNC-T03: Consistent pill buttons, neutral Liquid Glass cards/stats, no Aturan Paralel 2030 button, and live device date sync', async ({ page }) => {
+    await page.goto('/restu-compass/');
+    await page.fill('#rc-auth-email', EXPECTED_EMAIL);
+    await page.fill('#rc-auth-password', EXPECTED_PASS);
+    await page.click('#rc-auth-submit');
+    await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/);
+
+    // Dashboard: default Action Deck anchor is today, and buttons are pill-shaped with Liquid Glass
+    const dashAudit = await page.evaluate(() => {
+      const now = new Date();
+      const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const todaySeg = document.querySelector('#rc-upnext-anchor-seg [data-upnext-anchor="today"]');
+      const sortBtn = document.getElementById('rc-bi01-sort-btn');
+      const metricSeg = document.getElementById('rc-bi01-metric-seg');
+      const tbBtn = document.querySelector('[data-upnext-timebox]');
+      const kpiCard = document.querySelector('.rc-dash-root .rc-kpi-card');
+      return {
+        todayIso,
+        todaySegActive: Boolean(todaySeg && todaySeg.classList.contains('active')),
+        sortRadius: sortBtn ? parseFloat(getComputedStyle(sortBtn).borderTopLeftRadius) : 0,
+        segRadius: metricSeg ? parseFloat(getComputedStyle(metricSeg).borderTopLeftRadius) : 0,
+        tbRadius: tbBtn ? parseFloat(getComputedStyle(tbBtn).borderTopLeftRadius) : 0,
+        kpiBg: kpiCard ? getComputedStyle(kpiCard).backgroundImage : '',
+        kpiBlur: kpiCard ? (getComputedStyle(kpiCard).backdropFilter || getComputedStyle(kpiCard).webkitBackdropFilter || '') : ''
+      };
+    });
+    expect(dashAudit.todaySegActive).toBe(true);
+    expect(dashAudit.sortRadius).toBeGreaterThanOrEqual(50);
+    expect(dashAudit.segRadius).toBeGreaterThanOrEqual(50);
+    expect(dashAudit.tbRadius).toBeGreaterThanOrEqual(50);
+    expect(dashAudit.kpiBg).toContain('linear-gradient');
+    expect(dashAudit.kpiBlur).toContain('blur');
+
+    // Gantt / Roadmap: Program Aktif stat tile has Liquid Glass + mini pills rounded
+    await page.evaluate(() => window.RC_UI.navigate('gantt'));
+    await page.waitForTimeout(200);
+    const ganttAudit = await page.evaluate(() => {
+      const tile = document.querySelector('.rc-gantt-stat-tile');
+      const miniSeg = document.querySelector('.rc-gantt-mini-seg');
+      return {
+        tileBg: tile ? getComputedStyle(tile).backgroundImage : '',
+        tileBlur: tile ? (getComputedStyle(tile).backdropFilter || getComputedStyle(tile).webkitBackdropFilter || '') : '',
+        tileShadow: tile ? getComputedStyle(tile).boxShadow : '',
+        miniSegRadius: miniSeg ? parseFloat(getComputedStyle(miniSeg).borderTopLeftRadius) : 0
+      };
+    });
+    expect(ganttAudit.tileBg).toContain('linear-gradient');
+    expect(ganttAudit.tileBlur).toContain('blur');
+    expect(ganttAudit.tileShadow).not.toBe('none');
+    expect(ganttAudit.miniSegRadius).toBeGreaterThanOrEqual(50);
+
+    // Recruitment: "Aturan Paralel 2030" header button removed & view switch is pill
+    await page.evaluate(() => window.RC_UI.navigate('recruitment'));
+    await page.waitForTimeout(200);
+    const recAudit = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button')).map((b) => (b.textContent || '').trim());
+      const sw = document.querySelector('.rc-rec-view-switch');
+      return {
+        hasAturanBtn: btns.some((t) => /Aturan Paralel 2030/i.test(t)),
+        swRadius: sw ? parseFloat(getComputedStyle(sw).borderTopLeftRadius) : 0
+      };
+    });
+    expect(recAudit.hasAturanBtn).toBe(false);
+    if (recAudit.swRadius > 0) expect(recAudit.swRadius).toBeGreaterThanOrEqual(50);
+
+    // Calendar: default activeDate matches local device date (today)
+    await page.evaluate(() => window.RC_UI.navigate('calendar'));
+    await page.waitForTimeout(250);
+    const calAudit = await page.evaluate(() => {
+      const now = new Date();
+      const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      return {
+        todayIso,
+        activeDate: window.RC_CALENDAR && window.RC_CALENDAR.state ? window.RC_CALENDAR.state.activeDate : '',
+        anchorMode: window.RC_CALENDAR && window.RC_CALENDAR.state ? window.RC_CALENDAR.state.anchorMode : ''
+      };
+    });
+    expect(calAudit.anchorMode).toBe('realtime');
+    expect(calAudit.activeDate).toBe(calAudit.todayIso);
+  });
+
   test('SEC-T05: Strict CSP without unsafe-inline & iframe clickjacking blocker active', async ({ page }) => {
     const cspViolations = [];
     page.on('pageerror', (e) => cspViolations.push(e.message));

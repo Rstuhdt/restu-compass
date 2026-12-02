@@ -14,8 +14,8 @@
 .rc-cert-savings-left { display:flex; align-items:center; gap:9px; flex:1; min-width:220px; font-size:12.5px; color:var(--label-secondary); }
 .rc-cert-savings-icon { width:26px; height:26px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--accent-tint-bg); color:var(--accent-primary); }
 .rc-cert-savings-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.rc-cert-sticky-bar { position:static; display:flex; flex-direction:column; gap:8px; padding:10px 14px; border-radius:18px; background:linear-gradient(155deg, color-mix(in srgb, var(--bg-surface) 92%, rgba(255,255,255,0.92)) 0%, var(--bg-surface) 100%); -webkit-backdrop-filter:saturate(200%) blur(26px); backdrop-filter:saturate(200%) blur(26px); border:1px solid var(--glass-border); box-shadow:var(--shadow-card); }
-[data-theme="dark"] .rc-cert-sticky-bar { background:linear-gradient(155deg, rgba(36,44,66,0.76) 0%, rgba(22,26,40,0.68) 100%); }
+.rc-cert-sticky-bar { position:static; display:flex; flex-direction:column; gap:8px; padding:10px 14px; border-radius:18px; background:linear-gradient(155deg, rgba(255,255,255,0.90) 0%, rgba(248,248,250,0.56) 100%); -webkit-backdrop-filter:saturate(200%) blur(26px); backdrop-filter:saturate(200%) blur(26px); border:1px solid var(--glass-border); box-shadow:var(--shadow-card); }
+[data-theme="dark"] .rc-cert-sticky-bar { background:linear-gradient(155deg, rgba(54,54,60,0.70) 0%, rgba(24,24,28,0.56) 100%); }
 .rc-cert-bar-top { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
 .rc-cert-bar-top .apple-search-wrap { flex:1; min-width:190px; }
 .rc-cert-bar-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
@@ -74,7 +74,7 @@
 .rc-cert-reserve-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; cursor:pointer; padding:2px 0; }
 .rc-cert-empty { padding:38px 20px; text-align:center; }
 [data-theme="dark"] .rc-cert-pass-footer { background:color-mix(in srgb, var(--bg-surface-secondary) 72%, var(--bg-surface)); }
-[data-theme="dark"] .rc-cert-savings-banner { background:linear-gradient(135deg, rgba(10,132,255,0.14), rgba(100,210,255,0.08)); }
+[data-theme="dark"] .rc-cert-savings-banner { background:rgba(48,48,54,0.72); }
 [data-theme="dark"] .rc-cert-ladder-card { background:var(--bg-surface-secondary); }
 [data-theme="dark"] .rc-cert-ladder-card:hover { background:var(--bg-surface-tertiary); }
 @media (max-width: 1199px) { .rc-cert-kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }

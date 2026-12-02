@@ -22,6 +22,18 @@
   var CUSTOM_EVENTS_KEY = 'rc_custom_calendar_events_v1';
   var CAL_PREFS_KEY = 'rc_cal_prefs_v1';
 
+  function getDeviceTodayISO() {
+    var now = new Date();
+    var m = String(now.getMonth() + 1).padStart(2, '0');
+    var d = String(now.getDate()).padStart(2, '0');
+    return now.getFullYear() + '-' + m + '-' + d;
+  }
+
+  var _bootTodayIso = getDeviceTodayISO();
+  var _bootTodayParts = _bootTodayIso.split('-');
+  var _bootYear = parseInt(_bootTodayParts[0], 10) || 2026;
+  var _bootMonth = Math.max(0, Math.min(11, (parseInt(_bootTodayParts[1], 10) || 1) - 1));
+
   var TIMEBOX_START_MIN = 300;  // 05:00
   var TIMEBOX_END_MIN = 1380;   // 23:00
   var SLOT_HEIGHT_PX = 30;      // 36 slots x 30px = 1080px
@@ -256,12 +268,12 @@
      -------------------------------------------------------------------------- */
   var _calState = {
     mode: 'month', // 'year' | 'month' | 'week' | 'day' | 'timebox'
-    selectedDate: ANCHOR_KICKOFF_ISO,
-    year: 2027,
-    month: 0, // 0..11
-    miniYear: 2027,
-    miniMonth: 0,
-    anchorMode: 'kickoff', // 'kickoff' (2027-01-06) | 'realtime'
+    selectedDate: _bootTodayIso,
+    year: _bootYear,
+    month: _bootMonth, // 0..11
+    miniYear: _bootYear,
+    miniMonth: _bootMonth,
+    anchorMode: 'realtime', // 'realtime' (device today) | 'kickoff' (2027-01-06)
     activeCategories: new Set(['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Kebugaran', 'Kuliah', 'Timebox']),
     categoryFilter: 'ALL', // backwards-compat optional single filter
     sourceFilter: 'ALL',   // 'ALL' | 'Restu Pribadi' | 'Tim Insan Airlangga' | 'Sinergi'
@@ -281,6 +293,8 @@
     try {
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
         global.localStorage.setItem(CAL_PREFS_KEY, JSON.stringify({
+          v: 2,
+          savedDay: getDeviceTodayISO(),
           selectedDate: _calState.selectedDate,
           mode: _calState.mode,
           anchorMode: _calState.anchorMode
@@ -295,18 +309,20 @@
       var raw = global.localStorage.getItem(CAL_PREFS_KEY);
       if (!raw) return;
       var p = RC_SAFE_JSON.safeJsonParse(raw);
-      if (p && typeof p.selectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.selectedDate)) {
+      if (!p || p.v !== 2) return;
+      var deviceToday = getDeviceTodayISO();
+      if (p.savedDay === deviceToday && typeof p.selectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.selectedDate)) {
         var dp = p.selectedDate.split('-');
         _calState.selectedDate = p.selectedDate;
-        _calState.year = parseInt(dp[0], 10) || 2027;
-        _calState.month = Math.max(0, Math.min(11, (parseInt(dp[1], 10) || 1) - 1));
+        _calState.year = parseInt(dp[0], 10) || _bootYear;
+        _calState.month = Math.max(0, Math.min(11, (parseInt(dp[1], 10) || (_bootMonth + 1)) - 1));
         _calState.miniYear = _calState.year;
         _calState.miniMonth = _calState.month;
       }
-      if (p && p.mode && /^(year|month|week|day|timebox)$/.test(p.mode)) {
+      if (p.mode && /^(year|month|week|day|timebox)$/.test(p.mode)) {
         _calState.mode = p.mode;
       }
-      if (p && (p.anchorMode === 'kickoff' || p.anchorMode === 'realtime')) {
+      if (p.anchorMode === 'kickoff' || p.anchorMode === 'realtime') {
         _calState.anchorMode = p.anchorMode;
       }
     } catch (_) {}
@@ -321,7 +337,7 @@
   var _pomo = {
     sessionId: null,
     blockId: null,
-    sessionDate: ANCHOR_KICKOFF_ISO,
+    sessionDate: _bootTodayIso,
     preset: '25', // '25' | '50' | 'block'
     totalSec: 1500,
     startedAt: null,
@@ -4021,6 +4037,7 @@
     qRoot.querySelectorAll('#rc-anchor-mode-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         _calState.anchorMode = _calState.anchorMode === 'kickoff' ? 'realtime' : 'kickoff';
+        saveCalPrefs();
         renderCalendarView(rootEl, store);
       });
     });

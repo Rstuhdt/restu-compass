@@ -1,5 +1,5 @@
 /* RESTU COMPASS Secure Static Service Worker (Shell-Only, Zero API Cache) */
-const CACHE_NAME = 'restu-compass-sec-v6';
+const CACHE_NAME = 'restu-compass-sec-v7';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './chevron-down.svg'];
 
 self.addEventListener('install', (event) => {

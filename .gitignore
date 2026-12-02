@@ -1,0 +1,33 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist_pwa/
+worker/node_modules/
+worker/.wrangler/
+backend/cloudflare/node_modules/
+backend/cloudflare/.wrangler/
+.wrangler/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.rc_sync_secrets.json
+*.pem
+*.key
+
+# Private local seed, legacy archives & user exports
+.local_vault_seed/
+worker/seed_encrypted.sql
+.archive_legacy/
+DATABASE/
+PRD/
+RESTU COMPASS.html
+backups/
+
+# Test artifacts & OS metadata
+test-results/
+playwright-report/
+playwright/.cache/
+.DS_Store
+Thumbs.db

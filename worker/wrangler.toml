@@ -1,0 +1,17 @@
+name = "restu-compass-api"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Zero-PII & Zero-Secret public configuration.
+# Override ALLOWED_ORIGINS / ALLOW_DEV_ORIGIN only in local dev.
+[vars]
+ALLOWED_ORIGINS = "https://rstuhdt.github.io"
+RP_ID = "rstuhdt.github.io"
+ALLOW_DEV_ORIGIN = "false"
+BULK_DELETE_LIMIT = "50"
+WORKSPACE_ID = "ws_restu_hidayat_2026"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "restu_compass_db"
+database_id = "00000000-0000-0000-0000-000000000000"

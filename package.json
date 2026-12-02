@@ -1,0 +1,29 @@
+{
+  "name": "restu-compass",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "lint:sec": "eslint src worker tests",
+    "test:sec": "playwright test tests/security.spec.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.7.1",
+    "chart.js": "^4.4.9",
+    "dompurify": "^3.2.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "eslint": "^9.25.0",
+    "eslint-plugin-security": "^3.0.1",
+    "rollup": "npm:@rollup/wasm-node@^4.69.3",
+    "vite": "^6.3.5"
+  },
+  "overrides": {
+    "rollup": "$rollup"
+  }
+}

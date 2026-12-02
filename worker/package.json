@@ -1,0 +1,16 @@
+{
+  "name": "restu-compass-zero-trust-api",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

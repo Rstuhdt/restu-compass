@@ -232,6 +232,9 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       );
       const scrollState = await page.evaluate(() => {
         const tb = document.getElementById('mobile-tabbar');
+        const thumb = tb ? tb.querySelector('.rc-mobile-tab-thumb') : null;
+        const tbStyle = tb ? getComputedStyle(tb) : null;
+        const thumbStyle = thumb ? getComputedStyle(thumb) : null;
         const labelSpans = Array.from(document.querySelectorAll('#mobile-tabbar .rc-mobile-tab span:last-child'));
         const visibleLabels = labelSpans.filter((sp) => {
           const st = getComputedStyle(sp);
@@ -239,9 +242,14 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
           return parseFloat(st.opacity) > 0.9 && rect.height >= 8 && sp.textContent.trim().length > 0;
         });
         return {
+          theme: document.documentElement.getAttribute('data-theme') || 'light',
           scrollY: window.scrollY,
           tabbarCompact: Boolean(tb && tb.classList.contains('rc-tabbar-compact')),
-          tabbarTransform: tb ? getComputedStyle(tb).transform : '',
+          tabbarTransform: tbStyle ? tbStyle.transform : '',
+          tabbarBgImg: tbStyle ? tbStyle.backgroundImage : '',
+          tabbarBoxShadow: tbStyle ? tbStyle.boxShadow : '',
+          thumbBgImg: thumbStyle ? thumbStyle.backgroundImage : '',
+          thumbBoxShadow: thumbStyle ? thumbStyle.boxShadow : '',
           labelCount: labelSpans.length,
           visibleLabelCount: visibleLabels.length,
           labels: visibleLabels.map((s) => s.textContent.trim())
@@ -250,6 +258,12 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       expect(scrollState.scrollY).toBeGreaterThan(0);
       expect(scrollState.tabbarCompact).toBe(false);
       expect(scrollState.tabbarTransform).toBe('none');
+      expect(scrollState.tabbarBgImg).toBe('none');
+      expect(scrollState.tabbarBoxShadow).toContain('inset');
+      expect(scrollState.tabbarBoxShadow).not.toMatch(/rgba?\(0,\s*0,\s*0/);
+      expect(scrollState.thumbBgImg).toBe('none');
+      expect(scrollState.thumbBoxShadow).toContain('inset');
+      expect(scrollState.thumbBoxShadow).not.toMatch(/rgba?\(0,\s*0,\s*0/);
       expect(scrollState.labelCount).toBe(5);
       expect(scrollState.visibleLabelCount).toBe(5);
       expect(scrollState.labels).toEqual(['Dashboard', 'Calendar', 'Roadmap', 'Menu', 'Rekrutmen']);

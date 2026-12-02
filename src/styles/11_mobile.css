@@ -37,9 +37,10 @@ summary {
   bottom: 5px;
   left: 0;
   border-radius: 9999px;
-  background: rgba(242, 242, 247, 0.92);
-  border: 0.5px solid rgba(0, 0, 0, 0.08);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: #FFFFFF;
+  background-image: none;
+  border: 0.5px solid rgba(0, 0, 0, 0.07);
+  box-shadow: inset 0 1px 0 #FFFFFF;
   transition: transform 280ms var(--spring-snappy, cubic-bezier(0.22, 1, 0.36, 1)), width 280ms var(--spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
   pointer-events: none;
   z-index: 0;
@@ -47,8 +48,9 @@ summary {
 
 [data-theme="dark"] .rc-mobile-tab-thumb {
   background: rgba(255, 255, 255, 0.14);
+  background-image: none;
   border: 0.5px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Bottom Sheet Grabber Visibility */
@@ -338,9 +340,20 @@ summary {
     max-width: 440px !important;
     border-radius: 9999px !important;
     padding: 5px !important;
+    background-color: rgba(255, 255, 255, 0.88) !important;
+    background-image: none !important;
+    border: 0.5px solid rgba(0, 0, 0, 0.06) !important;
+    box-shadow: inset 0 1px 0 #FFFFFF !important;
     backdrop-filter: saturate(220%) blur(24px) !important;
     -webkit-backdrop-filter: saturate(220%) blur(24px) !important;
     gap: 2px;
+  }
+
+  [data-theme="dark"] #mobile-tabbar {
+    background-color: rgba(28, 28, 32, 0.84) !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
   }
 
   .rc-mobile-tab {

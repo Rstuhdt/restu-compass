@@ -1210,12 +1210,6 @@ details.rc-disclosure-bar[open] > summary::after {
   gap: 5px;
 }
 
-.rc-sidebar-utility-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
 .rc-sidebar-util-btn {
   display: inline-flex;
   align-items: center;
@@ -1231,6 +1225,17 @@ details.rc-disclosure-bar[open] > summary::after {
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--spring-snappy);
+}
+
+.rc-sidebar-auto-btn {
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-surface-secondary));
+  border-color: color-mix(in srgb, var(--accent-primary) 28%, var(--separator));
+  color: var(--accent-primary);
+}
+
+.rc-sidebar-auto-btn:hover {
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-surface-secondary));
+  color: var(--accent-primary);
 }
 
 .rc-sidebar-util-btn:hover {
@@ -1264,14 +1269,10 @@ details.rc-disclosure-bar[open] > summary::after {
 }
 
 #app-shell.sidebar-collapsed .rc-nav-item,
-#app-shell.sidebar-collapsed .rc-spotlight-btn {
+#app-shell.sidebar-collapsed .rc-spotlight-btn,
+#app-shell.sidebar-collapsed .rc-sidebar-util-btn {
   justify-content: center;
   padding: 8px;
-}
-
-#app-shell.sidebar-collapsed .rc-sidebar-utility-grid {
-  grid-template-columns: 1fr;
-  width: 100%;
 }
 
 .rc-track-dot {
@@ -3227,117 +3228,6 @@ html.rc-auth-locked #auth-gate-overlay,
   }
 }
 
-/* ==========================================================================
-   Executive Print / PDF Stylesheet
-   ========================================================================== */
-
-@media print {
-  @page {
-    size: auto;
-    margin: 12mm 14mm;
-  }
-
-  :root,
-  [data-theme="dark"] {
-    --bg-canvas: #FFFFFF !important;
-    --bg-surface: #FFFFFF !important;
-    --bg-surface-secondary: #F5F5F7 !important;
-    --label-primary: #000000 !important;
-    --label-secondary: #333333 !important;
-    --separator: rgba(0, 0, 0, 0.16) !important;
-    --glass-border: rgba(0, 0, 0, 0.16) !important;
-  }
-
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  html,
-  body,
-  #app-shell,
-  #main-wrapper {
-    background: #FFFFFF !important;
-    color: #000000 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
-  #sidebar,
-  #sidebar-mobile-backdrop,
-  #topbar,
-  #mobile-tabbar,
-  #inspector-backdrop,
-  #inspector-drawer,
-  #spotlight-backdrop,
-  #spotlight-modal,
-  #quickbox-backdrop,
-  #quickbox-modal,
-  #sync-backdrop,
-  #sync-modal,
-  #mobile-sheet-backdrop,
-  #mobile-sheet-modal,
-  #auth-gate-overlay,
-  #toast-container,
-  .rc-comp-sticky-bar,
-  .rc-cert-sticky-bar,
-  .rc-sch-toolbar,
-  .rc-int-toolbar,
-  .rc-rec-toolbar,
-  .rc-gantt-control-bar,
-  .rc-cal-topbar,
-  .rc-cal-subbar,
-  #rc-dash-slicer-bar,
-  .rc-dash-actions {
-    display: none !important;
-  }
-
-  #view-container {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
-  }
-
-  #view-container[data-print-meta]::before {
-    content: attr(data-print-meta);
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    color: #555555;
-    padding-bottom: 8px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid #D1D5DB;
-  }
-
-  .rc-table-wrap,
-  .rc-gantt-scroll,
-  .rc-rec-table-scroll,
-  .rc-tb-backlog-list,
-  .rc-cal-week-scroll {
-    max-height: none !important;
-    overflow: visible !important;
-    border: 1px solid #D1D5DB !important;
-  }
-
-  .apple-card,
-  .rc-bento-card,
-  .rc-kpi-card,
-  .rc-comp-card,
-  .rc-cert-pass,
-  .rc-sch-card,
-  .rc-org-card,
-  .rc-int-card,
-  .rc-rec-card {
-    background: #FFFFFF !important;
-    box-shadow: none !important;
-    border: 1px solid #D1D5DB !important;
-    break-inside: avoid;
-  }
-}
-
   </style>
 </head>
 <body>
@@ -3365,7 +3255,6 @@ html.rc-auth-locked #auth-gate-overlay,
 <div id="sync-modal" class="apple-glass" role="dialog" aria-modal="true" aria-label="Cloud Sync & Perangkat" aria-hidden="true"></div>
 
 <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
-<input type="file" id="rc-import-file" accept=".json" style="display:none" />
 <div id="auth-gate-overlay" role="dialog" aria-modal="true" aria-label="Login RESTU COMPASS" aria-hidden="true"></div>
 
   <script data-fragment="chart.umd.min.js">
@@ -17744,7 +17633,7 @@ html.rc-auth-locked #auth-gate-overlay,
       });
     },
 
-    exportJSON: function () {
+    getSnap: function () {
       var customEvents = [];
       var backlogTasks = [];
       var pomoState = null;
@@ -17788,7 +17677,7 @@ html.rc-auth-locked #auth-gate-overlay,
       return JSON.stringify(payload, null, 2);
     },
 
-    importJSON: function (str) {
+    applySnap: function (str) {
       var parsed;
       try {
         parsed = typeof str === 'string' ? JSON.parse(str) : str;
@@ -18139,7 +18028,7 @@ html.rc-auth-locked #auth-gate-overlay,
    if (nx.orgSimulatorRoles) lsSet('rc_org_sim_hours_v1', JS(nx.orgSimulatorRoles));
    var kbM = {}; OK(nx.internshipPipeline || {}).forEach(function (k) { kbM[k] = nx.internshipPipeline[k].stage; });
    lsSet('rc_int_kanban_v1', JS(kbM));
-   if (G.RC_STORE && G.RC_STORE.importJSON) { nx.activeView = cur.activeView || nx.activeView; G.RC_STORE.importJSON({ state: nx, customCalendarEvents: evOut }); }
+   if (G.RC_STORE && G.RC_STORE.applySnap) { nx.activeView = cur.activeView || nx.activeView; G.RC_STORE.applySnap({ state: nx, customCalendarEvents: evOut }); }
    if (nx.theme && typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', nx.theme === 'dark' ? 'dark' : 'light');
    _snap = buildMap();
    if (refresh) {
@@ -18452,8 +18341,8 @@ html.rc-auth-locked #auth-gate-overlay,
   getOutboxCount: function () { return Object.keys(_out).length; },
   getRecordCount: function () { return Object.keys(_rec).length; },
   restoreBackupToCloud: async function (jsonStr) {
-   if (!G.RC_STORE || !G.RC_STORE.importJSON) return { ok: false, error: 'Store missing' };
-   var imp = G.RC_STORE.importJSON(jsonStr); if (!imp || !imp.ok) return imp;
+   if (!G.RC_STORE || !G.RC_STORE.applySnap) return { ok: false, error: 'Store missing' };
+   var imp = G.RC_STORE.applySnap(jsonStr); if (!imp || !imp.ok) return imp;
    var mp = buildMap(), muts = [], ks = Object.keys(mp);
    for (var i = 0; i < ks.length; i++) { var it = mp[ks[i]]; muts.push({ table: it.table, pk: it.pk, op: 'UPSERT', updated_at: tsNow(), data: await xformRow(it.table, it.data, true) }); }
    _snap = mp; var ad = getAdapter(); if (ad.name !== 'LocalFileBackupAdapter') await ad.restore({ mutations: muts });
@@ -18557,7 +18446,7 @@ html.rc-auth-locked #auth-gate-overlay,
     list: svgIcon('<line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/>'),
     sidebarToggle: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="9" y1="4" x2="9" y2="20"/>'),
     menu: svgIcon('<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>'),
-    printer: svgIcon('<polyline points="6 9 6 3 18 3 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>'),
+    spreadsheet: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="9" y1="9.5" x2="9" y2="20"/><line x1="3" y1="14.5" x2="21" y2="14.5"/>'),
     trash: svgIcon('<polyline points="3.5 6 20.5 6"/><path d="M8.5 6V4a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 4v2"/><path d="M6 6l1 13.5A2 2 0 0 0 9 21h6a2 2 0 0 0 2-1.5L18 6"/>'),
     edit: svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'),
     target: svgIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
@@ -18896,7 +18785,18 @@ html.rc-auth-locked #auth-gate-overlay,
     }
     if (countKey === 'calendarEvents') {
       var cal = data.calendarEvents || data.calendar || [];
-      return Array.isArray(cal) ? cal.length : null;
+      var baseLen = Array.isArray(cal) ? cal.length : 0;
+      var customLen = 0;
+      try {
+        if (global.RC_CAL_DB && typeof global.RC_CAL_DB.getCustomEvents === 'function') {
+          customLen = global.RC_CAL_DB.getCustomEvents().length;
+        } else if (global.localStorage) {
+          var rawEv = global.localStorage.getItem('rc_custom_calendar_events_v1');
+          var parsedEv = rawEv ? JSON.parse(rawEv) : [];
+          if (Array.isArray(parsedEv)) customLen = parsedEv.filter(function (x) { return x && !x.deleted_at; }).length;
+        }
+      } catch (_) {}
+      return baseLen + customLen;
     }
     if (countKey === 'ganttItems') {
       var g = data.ganttItems || data.gantt || [];
@@ -19129,24 +19029,13 @@ html.rc-auth-locked #auth-gate-overlay,
       '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-sidebar-quickbox-btn" style="width:100%;">',
       '      ' + global.RC_ICONS.plus + '<span class="rc-hide-collapsed">Quick Timebox</span>',
       '    </button>',
+      '    <button type="button" class="rc-sidebar-util-btn rc-sidebar-auto-btn" id="rc-sidebar-auto-cal-btn" title="Add Calendar Automatic (.xlsx)" style="width:100%;">',
+      '      ' + global.RC_ICONS.spreadsheet + '<span class="rc-hide-collapsed">Add Calendar Auto</span>',
+      '    </button>',
       '    <button type="button" class="rc-sidebar-util-btn" id="rc-theme-toggle-btn" title="Ubah Mode Terang / Gelap" style="width:100%;">',
       '      ' + (isDark ? global.RC_ICONS.sun : global.RC_ICONS.moon),
       '      <span class="rc-hide-collapsed">' + (isDark ? 'Light Mode' : 'Dark Mode') + '</span>',
       '    </button>',
-      '    <div class="rc-sidebar-utility-grid">',
-      '      <button type="button" class="rc-sidebar-util-btn" id="rc-export-json-btn" title="Export Backup JSON">',
-      '        ' + global.RC_ICONS.download + '<span class="rc-hide-collapsed">Export</span>',
-      '      </button>',
-      '      <button type="button" class="rc-sidebar-util-btn" id="rc-import-json-btn" title="Import Backup JSON">',
-      '        ' + global.RC_ICONS.upload + '<span class="rc-hide-collapsed">Import</span>',
-      '      </button>',
-      '      <button type="button" class="rc-sidebar-util-btn" id="rc-export-ics-btn" title="Unduh Apple Calendar .ics">',
-      '        ' + global.RC_ICONS.calendar + '<span class="rc-hide-collapsed">.ics</span>',
-      '      </button>',
-      '      <button type="button" class="rc-sidebar-util-btn" id="rc-print-btn" title="Cetak / Simpan PDF">',
-      '        ' + global.RC_ICONS.printer + '<span class="rc-hide-collapsed">Print</span>',
-      '      </button>',
-      '    </div>',
       '  </div>',
       '</div>'
     ].join('\n');
@@ -19200,17 +19089,8 @@ html.rc-auth-locked #auth-gate-overlay,
       });
     }
 
-    var expBtn = document.getElementById('rc-export-json-btn');
-    if (expBtn) expBtn.addEventListener('click', triggerExportJSON);
-
-    var impBtn = document.getElementById('rc-import-json-btn');
-    if (impBtn) impBtn.addEventListener('click', triggerImportJSON);
-
-    var icsBtn = document.getElementById('rc-export-ics-btn');
-    if (icsBtn) icsBtn.addEventListener('click', function () { downloadICS(); });
-
-    var prnBtn = document.getElementById('rc-print-btn');
-    if (prnBtn) prnBtn.addEventListener('click', triggerPrintView);
+    var autoCalBtn = document.getElementById('rc-sidebar-auto-cal-btn');
+    if (autoCalBtn) autoCalBtn.addEventListener('click', openAutoCalendarModal);
 
     var syncPillBtn = document.getElementById('rc-sync-pill');
     if (syncPillBtn) syncPillBtn.addEventListener('click', function () { openCloudSyncModal('koneksi'); });
@@ -19313,8 +19193,7 @@ html.rc-auth-locked #auth-gate-overlay,
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">',
       '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sheet-spotlight-btn">' + global.RC_ICONS.search + '<span>Search</span></button>',
       '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sheet-theme-btn">' + (isDark ? global.RC_ICONS.sun : global.RC_ICONS.moon) + '<span>' + (isDark ? 'Light Mode' : 'Dark Mode') + '</span></button>',
-      '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sheet-export-btn">' + global.RC_ICONS.download + '<span>Backup JSON</span></button>',
-      '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sheet-ics-btn">' + global.RC_ICONS.calendar + '<span>Ekspor .ics</span></button>',
+      '  <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-sheet-auto-cal-btn" style="grid-column:1 / -1;">' + global.RC_ICONS.spreadsheet + '<span>Add Calendar Automatic (.xlsx)</span></button>',
       '</div>'
     ].join('\n');
 
@@ -19363,11 +19242,8 @@ html.rc-auth-locked #auth-gate-overlay,
       refreshActiveView();
     });
 
-    var exp = document.getElementById('rc-sheet-export-btn');
-    if (exp) exp.addEventListener('click', function () { closeDatabasesActionSheet(); triggerExportJSON(); });
-
-    var ics = document.getElementById('rc-sheet-ics-btn');
-    if (ics) ics.addEventListener('click', function () { closeDatabasesActionSheet(); downloadICS(); });
+    var autoCalSheet = document.getElementById('rc-sheet-auto-cal-btn');
+    if (autoCalSheet) autoCalSheet.addEventListener('click', function () { closeDatabasesActionSheet(); openAutoCalendarModal(); });
   }
 
   function renderMissingModuleFallback(container, viewKey) {
@@ -19555,7 +19431,7 @@ html.rc-auth-locked #auth-gate-overlay,
     if (!q) {
       var quickActions = [
         { group: 'Quick Navigation', viewKey: 'dashboard', inspectType: null, id: 'nav-dash', title: 'Main Dashboard · Power BI Analytics', subtitle: '4 KPI Hero, 6+ Grafik, Up Next 30 Hari' },
-        { group: 'Quick Navigation', viewKey: 'calendar', inspectType: null, id: 'nav-cal', title: 'Apple Calendar (2027–2030) & Timeboxing', subtitle: '5 Mode Tampilan + .ics Exporter' },
+        { group: 'Quick Navigation', viewKey: 'calendar', inspectType: null, id: 'nav-cal', title: 'Apple Calendar (2027-2030) & Timeboxing', subtitle: '5 Mode Tampilan + Add Calendar Automatic (.xlsx)' },
         { group: 'Quick Navigation', viewKey: 'gantt', inspectType: null, id: 'nav-gantt', title: 'Gantt Chart & 8-Semester Roadmap', subtitle: 'Linimasa Bi-Monthly & Target Trajectory' },
         { group: 'Quick Navigation', viewKey: 'recruitment', inspectType: null, id: 'nav-rec', title: 'Recruitment Command Center (15 Instansi)', subtitle: 'SKD 460+ Simulator, Kompensasi & Document Vault' }
       ];
@@ -19814,11 +19690,7 @@ html.rc-auth-locked #auth-gate-overlay,
           '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-e2ee-btn">' + (e2eeOn ? 'Perbarui' : 'Aktifkan') + '</button>',
           '  </div>',
           '</div>',
-          (conflicts.length ? '<details class="apple-tile" style="padding:10px 12px;font-size:12px;"><summary style="cursor:pointer;font-weight:600;color:var(--label-primary);">Riwayat Resolusi Konflik (' + conflicts.length + ')</summary><div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">' + conflicts.slice(0, 6).map(function (c) { return '<div style="color:var(--label-secondary);">' + escapeHtml((c.table || '') + ' ' + (c.pk || '') + ' (' + (c.reason || '') + ')') + '</div>'; }).join('') + '</div></details>' : ''),
-          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">',
-          '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-export-btn">' + global.RC_ICONS.download + '<span>Ekspor JSON</span></button>',
-          '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-import-btn">' + global.RC_ICONS.upload + '<span>Impor JSON</span></button>',
-          '</div>'
+          (conflicts.length ? '<details class="apple-tile" style="padding:10px 12px;font-size:12px;"><summary style="cursor:pointer;font-weight:600;color:var(--label-primary);">Riwayat Resolusi Konflik (' + conflicts.length + ')</summary><div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">' + conflicts.slice(0, 6).map(function (c) { return '<div style="color:var(--label-secondary);">' + escapeHtml((c.table || '') + ' ' + (c.pk || '') + ' (' + (c.reason || '') + ')') + '</div>'; }).join('') + '</div></details>' : '')
         ].join('\n');
       }
 
@@ -19901,11 +19773,6 @@ html.rc-auth-locked #auth-gate-overlay,
         if (pv.length < 6) { showToast('Passphrase minimal 6 karakter', 'warning'); return; }
         if (sync) sync.enableE2EE(true, pv).then(function () { showToast('Enkripsi E2EE AES-GCM aktif', 'success'); renderSyncModal(); });
       });
-
-      var expB = document.getElementById('rc-sync-export-btn');
-      if (expB) expB.addEventListener('click', triggerExportJSON);
-      var impB = document.getElementById('rc-sync-import-btn');
-      if (impB) impB.addEventListener('click', triggerImportJSON);
 
       var devBox = document.getElementById('rc-sync-devices-box');
       if (devBox && sync) {
@@ -20107,10 +19974,10 @@ html.rc-auth-locked #auth-gate-overlay,
   }
 
   /* ------------------------------------------------------------------------
-     12. Export / Import JSON & RFC 5545 .ics Calendar Generator
+     12. Shared Blob Downloader & Auto Calendar Navigation Helper
      ------------------------------------------------------------------------ */
   function triggerDownloadBlob(filename, content, mimeType) {
-    var blob = new Blob([content], { type: mimeType });
+    var blob = content instanceof Blob ? content : new Blob([content], { type: mimeType || 'application/octet-stream' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -20121,232 +19988,20 @@ html.rc-auth-locked #auth-gate-overlay,
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  function triggerPrintView() {
-    var vc = document.getElementById('view-container');
-    var activeKey = getState().activeView || 'dashboard';
-    var meta = VIEW_META[activeKey] || { label: activeKey };
-    var stamp = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' });
-    if (vc) vc.setAttribute('data-print-meta', 'RESTU COMPASS • ' + meta.label + ' • Dicetak ' + stamp);
-    try {
-      global.print();
-    } catch (_) {
-      showToast('Gunakan Ctrl+P / Cmd+P untuk mencetak', 'info');
-    }
-  }
-
-  function triggerExportJSON() {
-    var s = getStore();
-    var jsonStr = '';
-    if (s && typeof s.exportJSON === 'function') {
-      jsonStr = s.exportJSON();
-    } else if (s && typeof s.exportBackup === 'function') {
-      jsonStr = s.exportBackup();
+  function openAutoCalendarModal() {
+    var openOnCal = function () {
+      if (global.RC_CALENDAR && typeof global.RC_CALENDAR.openAutoXlsxModal === 'function') {
+        global.RC_CALENDAR.openAutoXlsxModal();
+      }
+    };
+    if (getState().activeView !== 'calendar') {
+      navigate('calendar', { openAutoXlsx: true });
+      setTimeout(function () {
+        if (!document.getElementById('rc-xlsx-download-tpl-btn')) openOnCal();
+      }, 60);
     } else {
-      jsonStr = JSON.stringify({
-        app: 'RESTU COMPASS',
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        state: getState()
-      }, null, 2);
+      openOnCal();
     }
-    if (typeof jsonStr !== 'string') jsonStr = JSON.stringify(jsonStr, null, 2);
-    var parsedPreview = null;
-    try { parsedPreview = JSON.parse(jsonStr); } catch (_) {}
-    var tbCnt = parsedPreview && parsedPreview.summary ? parsedPreview.summary.timeboxBlocks : ((getState().timeboxBlocks || []).length);
-    var stamp = new Date().toISOString().slice(0, 10);
-    triggerDownloadBlob('restu_compass_backup_' + stamp + '.json', jsonStr, 'application/json;charset=utf-8');
-    showToast('Backup JSON diunduh (' + tbCnt + ' blok timebox)');
-  }
-
-  function triggerImportJSON() {
-    var input = document.getElementById('rc-import-file');
-    if (input) {
-      input.value = '';
-      input.click();
-    }
-  }
-
-  function handleImportFileChange(ev) {
-    var input = ev.target;
-    var file = input && input.files ? input.files[0] : null;
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var raw = String(reader.result || '').replace(/^\uFEFF/, '');
-        var parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          throw new Error('Format JSON tidak valid');
-        }
-        var candidate = parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
-
-        var s = getStore();
-        var importRes = null;
-        if (s && typeof s.importJSON === 'function') {
-          importRes = s.importJSON(raw);
-          if (importRes && importRes.ok === false) {
-            throw new Error(importRes.error || 'Format backup tidak kompatibel');
-          }
-        } else if (s && typeof s.importBackup === 'function') {
-          s.importBackup(raw);
-        } else {
-          var merged = Object.assign({}, DEFAULT_STATE, candidate);
-          fallbackPersist(merged);
-        }
-
-        var nextSt = getState();
-        applyThemeToDOM(nextSt.theme);
-        renderSidebar();
-        renderMobileTabbar();
-        refreshActiveView();
-        var tbCnt = (nextSt.timeboxBlocks || []).length;
-        var evCnt = importRes && importRes.stats ? importRes.stats.customCalendarEvents : 0;
-        showToast('Backup dipulihkan (' + tbCnt + ' timebox' + (evCnt ? ', ' + evCnt + ' agenda kustom' : '') + ')');
-      } catch (err) {
-        showToast('Gagal impor JSON: ' + (err && err.message ? err.message : 'File tidak valid'), 'error');
-      } finally {
-        if (input) input.value = '';
-      }
-    };
-    reader.onerror = function () {
-      if (input) input.value = '';
-      showToast('Gagal membaca file backup JSON', 'error');
-    };
-    reader.readAsText(file);
-  }
-
-  function escapeICS(str) {
-    return String(str || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,')
-      .replace(/\r?\n/g, '\\n');
-  }
-
-  function foldICSLine(line) {
-    var str = String(line || '');
-    if (str.length <= 75) return str;
-    var parts = [];
-    parts.push(str.slice(0, 75));
-    var idx = 75;
-    while (idx < str.length) {
-      parts.push(' ' + str.slice(idx, idx + 74));
-      idx += 74;
-    }
-    return parts.join('\r\n');
-  }
-
-  function formatICSDateOnly(isoDate) {
-    return String(isoDate || '').replace(/-/g, '').slice(0, 8);
-  }
-
-  function addOneDayISOCompact(isoDate) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(isoDate || ''));
-    if (!m) return formatICSDateOnly(isoDate);
-    var dt = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10) + 1));
-    return dt.getUTCFullYear() + String(dt.getUTCMonth() + 1).padStart(2, '0') + String(dt.getUTCDate()).padStart(2, '0');
-  }
-
-  function formatICSDateTime(isoDate, minutesFromMidnight) {
-    var d = formatICSDateOnly(isoDate);
-    var mins = Math.max(0, Math.min(1439, Math.round(Number(minutesFromMidnight) || 0)));
-    var hh = String(Math.floor(mins / 60)).padStart(2, '0');
-    var mm = String(mins % 60).padStart(2, '0');
-    return d + 'T' + hh + mm + '00';
-  }
-
-  function downloadICS(eventsOptional) {
-    var data = getData();
-    var st = getState();
-    var items = Array.isArray(eventsOptional)
-      ? eventsOptional
-      : []
-          .concat(Array.isArray(data.calendarEvents) ? data.calendarEvents : (Array.isArray(data.calendar) ? data.calendar : []))
-          .concat(Array.isArray(st.timeboxBlocks) ? st.timeboxBlocks : []);
-
-    if (items.length === 0) {
-      showToast('Tidak ada agenda kalender untuk diekspor', 'warning');
-      return;
-    }
-
-    var nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    var lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//RESTU COMPASS//Calendar Engine//ID',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'X-WR-CALNAME:RESTU COMPASS (2027-2031)',
-      'X-WR-TIMEZONE:Asia/Jakarta',
-      'BEGIN:VTIMEZONE',
-      'TZID:Asia/Jakarta',
-      'BEGIN:STANDARD',
-      'TZOFFSETFROM:+0700',
-      'TZOFFSETTO:+0700',
-      'TZNAME:WIB',
-      'DTSTART:19700101T000000',
-      'END:STANDARD',
-      'END:VTIMEZONE'
-    ];
-
-    var exportedCount = 0;
-    items.forEach(function (ev, idx) {
-      if (!ev || !ev.date) return;
-      var dateCompact = formatICSDateOnly(ev.date);
-      if (dateCompact.length !== 8) return;
-
-      var uid = escapeICS((ev.id || ('RC-EV-' + idx)) + '@restucompass.local');
-      var summary = '[' + (ev.category || 'Agenda') + '] ' + (ev.title || ev.name || 'Agenda Karier');
-      var descParts = [];
-      if (ev.semester) descParts.push('Semester: ' + ev.semester);
-      if (ev.source) descParts.push('Sumber: ' + ev.source);
-      if (ev.urgency) descParts.push('Urgensi: ' + ev.urgency + '/5');
-      if (ev.impact) descParts.push('Impact: ' + ev.impact + '/5');
-      if (ev.detail) descParts.push(ev.detail);
-      if (ev.notes) descParts.push(ev.notes);
-      if (ev.auditNote) descParts.push('Audit: ' + ev.auditNote);
-      if (ev.url) descParts.push('URL: ' + ev.url);
-
-      lines.push('BEGIN:VEVENT');
-      lines.push('UID:' + uid);
-      lines.push('DTSTAMP:' + nowStamp);
-
-      var hasTime = typeof ev.startMinute === 'number' || typeof ev.startHour === 'number' || typeof ev.startHour === 'string';
-      if (hasTime) {
-        var startMin = typeof ev.startMinute === 'number'
-          ? ev.startMinute
-          : (typeof ev.startHour === 'number' ? Math.round(ev.startHour * 60) : hourStringToMinutes(ev.startHour));
-        var dur = Math.max(15, Number(ev.durationMinutes || ev.durationMin || 60));
-        lines.push('DTSTART;TZID=Asia/Jakarta:' + formatICSDateTime(ev.date, startMin));
-        lines.push('DTEND;TZID=Asia/Jakarta:' + formatICSDateTime(ev.date, startMin + dur));
-      } else {
-        lines.push('DTSTART;VALUE=DATE:' + dateCompact);
-        var nextEnd = (ev.endDate && formatICSDateOnly(ev.endDate).length === 8)
-          ? addOneDayISOCompact(ev.endDate)
-          : addOneDayISOCompact(ev.date);
-        lines.push('DTEND;VALUE=DATE:' + nextEnd);
-      }
-
-      lines.push('SUMMARY:' + escapeICS(summary));
-      if (descParts.length > 0) {
-        lines.push('DESCRIPTION:' + escapeICS(descParts.join(' | ')));
-      }
-      if (ev.category) {
-        lines.push('CATEGORIES:' + escapeICS(ev.category));
-      }
-      lines.push('BEGIN:VALARM');
-      lines.push('ACTION:DISPLAY');
-      lines.push('DESCRIPTION:' + escapeICS(summary));
-      lines.push(hasTime ? 'TRIGGER:-PT30M' : 'TRIGGER:-P1D');
-      lines.push('END:VALARM');
-      lines.push('END:VEVENT');
-      exportedCount++;
-    });
-
-    lines.push('END:VCALENDAR');
-    var payload = lines.map(foldICSLine).join('\r\n');
-    triggerDownloadBlob('Restu_Compass_2027_2031.ics', payload, 'text/calendar;charset=utf-8');
-    showToast('File .ics RFC 5545 berhasil dibuat (' + exportedCount + ' agenda)');
   }
 
   /* ------------------------------------------------------------------------
@@ -20408,7 +20063,16 @@ html.rc-auth-locked #auth-gate-overlay,
     if (cType === 'internship') return d.internships || [];
     if (cType === 'recruitment') return d.recruitmentInstitutions || d.recruitment || [];
     if (cType === 'fasttrack') return d.fastTrackUNAIR || d.fastTrack || [];
-    if (cType === 'calendar') return d.calendarEvents || d.calendar || [];
+    if (cType === 'calendar') {
+      var baseCal = Array.isArray(d.calendarEvents) ? d.calendarEvents : (Array.isArray(d.calendar) ? d.calendar : []);
+      var extraCal = [];
+      try {
+        var rawCal = global.localStorage ? global.localStorage.getItem('rc_custom_calendar_events_v1') : '';
+        var parsedCal = rawCal ? JSON.parse(rawCal) : [];
+        if (Array.isArray(parsedCal)) extraCal = parsedCal;
+      } catch (_) {}
+      return baseCal.concat(extraCal);
+    }
     if (cType === 'gantt') return d.ganttItems || d.gantt || [];
     if (cType === 'regulation') return d.regulationsRegistry || d.regulations || [];
     if (cType === 'audit') {
@@ -20581,8 +20245,18 @@ html.rc-auth-locked #auth-gate-overlay,
         { label: 'Proyeksi Thn 3–5/Bln', value: item.compYear3to5Monthly ? formatIDR(item.compYear3to5Monthly) : '' }
       ];
     } else if (cType === 'calendar') {
+      var calStart = item.startTime || (item.start_minute != null ? (String(Math.floor(Number(item.start_minute) / 60)).padStart(2, '0') + ':' + String(Number(item.start_minute) % 60).padStart(2, '0')) : '');
+      var calDur = Number(item.durationMinutes || item.duration_minutes) || 60;
+      var calTimeVal = '';
+      if (calStart && /^\d{2}:\d{2}/.test(calStart)) {
+        var spParts = calStart.slice(0, 5).split(':').map(Number);
+        var endTotal = spParts[0] * 60 + spParts[1] + calDur;
+        var endStr = String(Math.floor(endTotal / 60) % 24).padStart(2, '0') + ':' + String(endTotal % 60).padStart(2, '0');
+        calTimeVal = calStart.slice(0, 5) + ' - ' + endStr + ' WIB (' + calDur + ' mnt)';
+      }
       metaPairs = [
         { label: 'Tanggal', value: item.date },
+        { label: 'Jam & Durasi', value: calTimeVal || 'All-Day' },
         { label: 'Semester', value: item.semester },
         { label: 'Kategori', value: item.category },
         { label: 'Sumber Agenda', value: item.source },
@@ -20814,8 +20488,43 @@ html.rc-auth-locked #auth-gate-overlay,
     }
 
     if (item.auditNote) sectionsHtml += renderNarrativeBlock('Log Audit Integrasi & Anti-Bentrok', item.auditNote, 'var(--accent-primary)');
-    if (item.description && !item.detailsAndRubric && !item.syllabus) {
-      sectionsHtml += renderNarrativeBlock('Keterangan Lengkap', item.description, 'var(--accent-primary)');
+    var calDetailText = (cType === 'calendar') ? (item.detail || item.description) : (!item.detailsAndRubric && !item.syllabus ? item.description : '');
+    if (calDetailText) {
+      sectionsHtml += renderNarrativeBlock(cType === 'calendar' ? 'Panduan Langkah Detail' : 'Keterangan Lengkap', calDetailText, 'var(--accent-primary)');
+    }
+    if (cType === 'calendar' && item.deliverable) {
+      sectionsHtml += renderNarrativeBlock('Target Output', item.deliverable, 'var(--apple-blue)');
+    }
+    var isMovableCal = cType === 'calendar' && (item.isCustom || item.movable || /^CAL-(XLSX|USR)-/.test(itemId));
+    var calMoveBarHtml = '';
+    if (isMovableCal) {
+      var curTimeVal = item.startTime || (item.start_minute != null ? (String(Math.floor(Number(item.start_minute) / 60)).padStart(2, '0') + ':' + String(Number(item.start_minute) % 60).padStart(2, '0')) : '');
+      calMoveBarHtml = [
+        '<div class="apple-tile" id="rc-ins-quick-move-box" style="display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--accent-primary);">',
+        '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">',
+        '    <span class="type-caption-2" style="color:var(--label-secondary);">Pindah &amp; Atur Cepat</span>',
+        '    <div style="display:inline-flex;gap:6px;">',
+        '      <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-ins-move-prev-btn" style="min-height:44px;padding:6px 10px;">&larr; Kemarin (-1H)</button>',
+        '      <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-ins-move-next-btn" style="min-height:44px;padding:6px 10px;">Besok (+1H) &rarr;</button>',
+        '    </div>',
+        '  </div>',
+        '  <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;">',
+        '    <div>',
+        '      <label class="type-footnote" style="display:block;color:var(--label-secondary);margin-bottom:3px;" for="rc-ins-move-date">Tanggal Baru</label>',
+        '      <input type="date" id="rc-ins-move-date" class="apple-input tabular-nums" style="min-height:44px;" value="' + escapeHtml(String(item.date || '2027-01-06').slice(0, 10)) + '" />',
+        '    </div>',
+        '    <div>',
+        '      <label class="type-footnote" style="display:block;color:var(--label-secondary);margin-bottom:3px;" for="rc-ins-move-time">Jam (WIB)</label>',
+        '      <input type="time" id="rc-ins-move-time" class="apple-input tabular-nums" style="min-height:44px;" value="' + escapeHtml(curTimeVal) + '" />',
+        '    </div>',
+        '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-ins-move-apply-btn" style="min-height:44px;padding:8px 12px;">Terapkan</button>',
+        '  </div>',
+        '  <div style="display:flex;flex-wrap:wrap;gap:6px;">',
+        '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-ins-convert-tb-btn" style="flex:1;min-height:44px;">Jadikan Timebox</button>',
+        '    <button type="button" class="apple-btn apple-btn-danger apple-btn-sm" id="rc-ins-delete-cal-btn" style="min-height:44px;">Hapus Agenda</button>',
+        '  </div>',
+        '</div>'
+      ].join('\n');
     }
     if (item.summary && cType !== 'recruitment') {
       sectionsHtml += renderNarrativeBlock('Ringkasan', item.summary, 'var(--apple-blue)');
@@ -20839,6 +20548,8 @@ html.rc-auth-locked #auth-gate-overlay,
       '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">',
       '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">',
       '      <span class="apple-pill ' + catInfo.pill + '">' + escapeHtml(catInfo.label) + '</span>',
+      (cType === 'calendar' && item.origin === 'auto-xlsx' ? '<span class="apple-pill pill-green pill-compact">Auto .xlsx</span>' : ''),
+      (cType === 'calendar' && item.batchId ? '<span class="apple-pill pill-compact tabular-nums" title="Batch ID">' + escapeHtml(item.batchId) + '</span>' : ''),
       (rankOrNo ? '<span class="apple-pill tabular-nums">' + escapeHtml(rankOrNo) + '</span>' : ''),
       '    </div>',
       '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-icon" id="rc-inspector-close-btn" aria-label="Tutup Inspector">' + global.RC_ICONS.close + '</button>',
@@ -20860,6 +20571,7 @@ html.rc-auth-locked #auth-gate-overlay,
       '  </div>',
       renderMetaGridCells(metaPairs),
       studyTrackerHtml,
+      calMoveBarHtml,
       sectionsHtml,
       '  <div style="display:flex;flex-wrap:wrap;gap:8px;">',
       '    <button type="button" class="apple-btn apple-btn-secondary" style="flex:1;" id="rc-ins-timebox-btn">' + global.RC_ICONS.clock + '<span>Jadwalkan ke Timebox</span></button>',
@@ -21012,6 +20724,60 @@ html.rc-auth-locked #auth-gate-overlay,
             }
           }
         });
+      });
+    }
+
+    /* Quick Move Bar & Delete Bindings for Custom / Auto .xlsx Calendar Events */
+    if (isMovableCal) {
+      var shiftIsoDay = function (isoStr, deltaDays) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(isoStr || ''));
+        if (!m) return isoStr;
+        var dt = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10) + deltaDays));
+        return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+      };
+      var applyCalMove = function (nextDate, nextTime) {
+        if (global.RC_CALENDAR && typeof global.RC_CALENDAR.moveCustomEvent === 'function') {
+          var updatedEv = global.RC_CALENDAR.moveCustomEvent(itemId, nextDate, nextTime);
+          if (updatedEv) openInspector('calendar', itemId, updatedEv);
+        }
+      };
+      var mPrev = document.getElementById('rc-ins-move-prev-btn');
+      if (mPrev) mPrev.addEventListener('click', function () {
+        var dtIn = document.getElementById('rc-ins-move-date');
+        var tmIn = document.getElementById('rc-ins-move-time');
+        applyCalMove(shiftIsoDay((dtIn && dtIn.value) || item.date, -1), tmIn ? tmIn.value : undefined);
+      });
+      var mNext = document.getElementById('rc-ins-move-next-btn');
+      if (mNext) mNext.addEventListener('click', function () {
+        var dtIn = document.getElementById('rc-ins-move-date');
+        var tmIn = document.getElementById('rc-ins-move-time');
+        applyCalMove(shiftIsoDay((dtIn && dtIn.value) || item.date, 1), tmIn ? tmIn.value : undefined);
+      });
+      var mApp = document.getElementById('rc-ins-move-apply-btn');
+      if (mApp) mApp.addEventListener('click', function () {
+        var dtIn = document.getElementById('rc-ins-move-date');
+        var tmIn = document.getElementById('rc-ins-move-time');
+        applyCalMove(dtIn ? dtIn.value : item.date, tmIn ? tmIn.value : '');
+      });
+      var cvBtn = document.getElementById('rc-ins-convert-tb-btn');
+      if (cvBtn) cvBtn.addEventListener('click', function () {
+        if (global.RC_CALENDAR && typeof global.RC_CALENDAR.convertEventToTimebox === 'function') {
+          global.RC_CALENDAR.convertEventToTimebox(itemId);
+          closeInspector();
+        }
+      });
+      var delCalBtn = document.getElementById('rc-ins-delete-cal-btn');
+      var delCalArmed = false;
+      if (delCalBtn) delCalBtn.addEventListener('click', function () {
+        if (!delCalArmed) {
+          delCalArmed = true;
+          delCalBtn.textContent = 'Yakin Hapus?';
+          return;
+        }
+        if (global.RC_CALENDAR && typeof global.RC_CALENDAR.deleteCustomEventWithUndo === 'function') {
+          global.RC_CALENDAR.deleteCustomEventWithUndo(itemId);
+        }
+        closeInspector();
       });
     }
 
@@ -21340,9 +21106,6 @@ html.rc-auth-locked #auth-gate-overlay,
       });
     }
 
-    var importInput = document.getElementById('rc-import-file');
-    if (importInput) importInput.addEventListener('change', handleImportFileChange);
-
     document.addEventListener('click', function (ev) {
       var kpiExp = ev.target && ev.target.closest ? ev.target.closest('.rc-kpi-card[data-kpi-expandable]') : null;
       if (kpiExp && !(ev.target.closest && ev.target.closest('button, a, select, input'))) {
@@ -21527,9 +21290,8 @@ html.rc-auth-locked #auth-gate-overlay,
     closeQuickTimeboxModal: closeQuickTimeboxModal,
     openCloudSyncModal: openCloudSyncModal,
     closeCloudSyncModal: closeCloudSyncModal,
-    triggerExportJSON: triggerExportJSON,
-    triggerImportJSON: triggerImportJSON,
-    downloadICS: downloadICS,
+    openAutoCalendarModal: openAutoCalendarModal,
+    triggerDownloadBlob: triggerDownloadBlob,
     boot: boot
   };
 
@@ -21821,17 +21583,6 @@ html.rc-auth-locked #auth-gate-overlay,
       '  .rc-ft-matrix { grid-template-columns: 1fr; }',
       '  .rc-upnext-row { flex-wrap: wrap; }',
       '  .rc-upnext-right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; padding-left: 31px; }',
-      '}',
-
-      /* Executive Print / PDF Mode */
-      '@media print {',
-      '  body { background: #FFFFFF !important; color: #1D1D1F !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }',
-      '  #rc-dash-slicer-bar, .rc-dash-actions, #rc-chart-tooltip { display: none !important; }',
-      '  .rc-dash-root::before { content: "RESTU COMPASS · Executive Career Dashboard (Restu Hidayat, FEB UNAIR)"; display: block; font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #1D1D1F; }',
-      '  .rc-dash-root .rc-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }',
-      '  .rc-dash-root .col-span-7, .rc-dash-root .col-span-5, .rc-dash-root .col-span-6 { grid-column: span 1 !important; }',
-      '  .rc-dash-root .col-span-12 { grid-column: span 2 !important; }',
-      '  .rc-dash-root .rc-bento-card, .rc-dash-root .rc-kpi-card { break-inside: avoid; box-shadow: none !important; background: #FFFFFF !important; }',
       '}'
     ].join('\n');
 
@@ -27173,7 +26924,9 @@ html.rc-auth-locked #auth-gate-overlay,
       month: p[1],
       day: p[2],
       is_all_day: isAllDay,
+      startTime: ev.startTime || (ev.start_minute != null ? (String(Math.floor(Number(ev.start_minute) / 60)).padStart(2, '0') + ':' + String(Number(ev.start_minute) % 60).padStart(2, '0')) : ''),
       start_minute: ev.start_minute != null ? Number(ev.start_minute) : (ev.startMinute != null ? Number(ev.startMinute) : null),
+      durationMinutes: ev.durationMinutes != null ? Number(ev.durationMinutes) : (ev.duration_minutes != null ? Number(ev.duration_minutes) : 60),
       duration_minutes: ev.duration_minutes != null ? Number(ev.duration_minutes) : (ev.durationMinutes != null ? Number(ev.durationMinutes) : null),
       semester: ev.semester || '',
       source: ev.source || 'Restu Pribadi',
@@ -27193,6 +26946,9 @@ html.rc-auth-locked #auth-gate-overlay,
       auditNote: ev.auditNote || '',
       ics_sequence: Number(ev.ics_sequence) || 0,
       updatedAt: Number(ev.updatedAt || ev.updated_at) || Date.now(),
+      origin: ev.origin || (ev.origin_type === 'auto-xlsx' ? 'auto-xlsx' : ''),
+      batchId: ev.batchId || '',
+      movable: ev.movable !== false,
       isCustom: true
     };
   }
@@ -27604,10 +27360,10 @@ html.rc-auth-locked #auth-gate-overlay,
           });
 
           if (changed) {
-            var exp = JSON.parse(store.exportJSON());
+            var exp = JSON.parse(store.getSnap());
             exp.state.timeboxBlocks = nextBlocks;
             _suppressRehydrateEvent = true;
-            try { store.importJSON(exp); } finally { _suppressRehydrateEvent = false; }
+            try { store.applySnap(exp); } finally { _suppressRehydrateEvent = false; }
           }
         }
 
@@ -27742,7 +27498,7 @@ html.rc-auth-locked #auth-gate-overlay,
     _backlogCache = null;
     loadBacklogFromStorage();
     if (!_suppressRehydrateEvent && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('rc:cal:remote-updated', { detail: { at: Date.now(), source: 'importJSON' } }));
+      window.dispatchEvent(new CustomEvent('rc:cal:remote-updated', { detail: { at: Date.now(), source: 'cloudHydrate' } }));
     }
   }
 
@@ -27805,6 +27561,1053 @@ html.rc-auth-locked #auth-gate-overlay,
     importICSBatch: importICSBatch,
     showUndoToast: showUndoToast,
     dismissUndoToast: dismissUndoToast
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  </script>
+  <script data-fragment="07c_xlsx_engine.js">
+/* ==========================================================================
+   RESTU COMPASS · Module 12: Zero-Dependency OpenXML .xlsx Engine
+   Pure Vanilla JS Writer (ZIP Store + ECMA-376) & Reader (DeflateStream + XML)
+   Global API: window.RC_XLSX_ENGINE
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var MAX_FILE_BYTES = 5 * 1024 * 1024;       // 5 MB max upload
+  var MAX_ENTRY_BYTES = 25 * 1024 * 1024;     // 25 MB Zip-Bomb guard per XML
+  var MAX_DATA_ROWS = 2500;                   // 2500 rows max per upload
+
+  var VALID_CATEGORIES = [
+    'Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang',
+    'Rekrutmen', 'Skripsi', 'Kebugaran', 'Kuliah', 'Timebox'
+  ];
+
+  var EXAMPLE_ROWS = [
+    [
+      '2027-01-09',
+      '[CONTOH] Lari Endurance 2.4km Pagi',
+      'Timebox',
+      'Kebugaran',
+      '06:30',
+      60,
+      'Restu Pribadi',
+      4,
+      '1. Pemanasan dinamis 10 mnt. 2. Lari tempo target >= 2.400m dalam 12 mnt untuk standar CPNS/KSSK. 3. Pendinginan & catat pace.',
+      'Log lari >= 2.4 km + HR stabil'
+    ],
+    [
+      '2027-01-10',
+      '[CONTOH] Deep Work Bloomberg BMC Modul 1',
+      'Timebox',
+      'Sertifikasi',
+      '09:00',
+      90,
+      'Restu Pribadi',
+      5,
+      '1. Buka Bloomberg Terminal di Perpus UNAIR Kampus B. 2. Selesaikan Economic Indicators & Currencies. 3. Rangkum 10 fungsi shortcut kunci.',
+      'Progres BMC 50% + Catatan fungsi'
+    ],
+    [
+      '2027-01-12',
+      '[CONTOH] Riset Awal Lomba KBMK 2027',
+      'Agenda',
+      'Lomba',
+      '19:30',
+      90,
+      'Tim Insan Airlangga',
+      5,
+      '1. Bedah panduan KBMK tahun sebelumnya. 2. Bagi peran riset Keuangan & Audit Investigatif bersama tim. 3. Tetapkan timeline draf makalah.',
+      'Outline riset KBMK & pembagian tugas'
+    ],
+    [
+      '2027-01-15',
+      '[CONTOH] Audit Berkas Beasiswa Unggulan',
+      'Keduanya',
+      'Beasiswa',
+      '16:00',
+      60,
+      'Restu Pribadi',
+      5,
+      '1. Cek kelengkapan sertifikat Juara 1 KEC 2026 & transkrip IPK. 2. Draft esai kontribusi ekonomi Indonesia 1.500 kata. 3. Simpan PDF di Drive.',
+      'Checklist berkas BU 100% + Draf Esai v1'
+    ]
+  ];
+
+  /* --------------------------------------------------------------------------
+     1. UTF-8, XML Escape & IEEE 802.3 CRC-32 Helpers
+     -------------------------------------------------------------------------- */
+  function utf8Encode(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(String(str || ''));
+    }
+    var utf8 = unescape(encodeURIComponent(String(str || '')));
+    var out = new Uint8Array(utf8.length);
+    for (var i = 0; i < utf8.length; i++) out[i] = utf8.charCodeAt(i);
+    return out;
+  }
+
+  function utf8Decode(bytes) {
+    if (typeof TextDecoder !== 'undefined') {
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    try { return decodeURIComponent(escape(s)); } catch (_) { return s; }
+  }
+
+  function xmlEsc(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  var CRC_TABLE = (function () {
+    var tbl = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      tbl[n] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  /* --------------------------------------------------------------------------
+     2. PKZIP 2.0 Store Writer (Compression Method 0)
+     -------------------------------------------------------------------------- */
+  function writeU16LE(buf, off, val) {
+    buf[off] = val & 0xFF;
+    buf[off + 1] = (val >>> 8) & 0xFF;
+  }
+
+  function writeU32LE(buf, off, val) {
+    buf[off] = val & 0xFF;
+    buf[off + 1] = (val >>> 8) & 0xFF;
+    buf[off + 2] = (val >>> 16) & 0xFF;
+    buf[off + 3] = (val >>> 24) & 0xFF;
+  }
+
+  function readU16LE(buf, off) {
+    return (buf[off] | (buf[off + 1] << 8)) >>> 0;
+  }
+
+  function readU32LE(buf, off) {
+    return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+  }
+
+  function dosNowPair() {
+    var d = new Date();
+    var yr = Math.max(1980, d.getFullYear()) - 1980;
+    var dosDate = (yr << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    var dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
+    return { date: dosDate & 0xFFFF, time: dosTime & 0xFFFF };
+  }
+
+  function buildZipStore(entries) {
+    var dos = dosNowPair();
+    var locals = [];
+    var centrals = [];
+    var offset = 0;
+
+    for (var i = 0; i < entries.length; i++) {
+      var ent = entries[i];
+      var nameBytes = utf8Encode(ent.name);
+      var dataBytes = ent.data instanceof Uint8Array ? ent.data : utf8Encode(ent.data || '');
+      var crc = crc32(dataBytes);
+      var len = dataBytes.length;
+
+      var localHdr = new Uint8Array(30 + nameBytes.length);
+      writeU32LE(localHdr, 0, 0x04034b50);
+      writeU16LE(localHdr, 4, 20);
+      writeU16LE(localHdr, 6, 0x0800);
+      writeU16LE(localHdr, 8, 0);
+      writeU16LE(localHdr, 10, dos.time);
+      writeU16LE(localHdr, 12, dos.date);
+      writeU32LE(localHdr, 14, crc);
+      writeU32LE(localHdr, 18, len);
+      writeU32LE(localHdr, 22, len);
+      writeU16LE(localHdr, 26, nameBytes.length);
+      writeU16LE(localHdr, 28, 0);
+      localHdr.set(nameBytes, 30);
+
+      locals.push(localHdr, dataBytes);
+
+      var cdHdr = new Uint8Array(46 + nameBytes.length);
+      writeU32LE(cdHdr, 0, 0x02014b50);
+      writeU16LE(cdHdr, 4, 20);
+      writeU16LE(cdHdr, 6, 20);
+      writeU16LE(cdHdr, 8, 0x0800);
+      writeU16LE(cdHdr, 10, 0);
+      writeU16LE(cdHdr, 12, dos.time);
+      writeU16LE(cdHdr, 14, dos.date);
+      writeU32LE(cdHdr, 16, crc);
+      writeU32LE(cdHdr, 20, len);
+      writeU32LE(cdHdr, 24, len);
+      writeU16LE(cdHdr, 28, nameBytes.length);
+      writeU16LE(cdHdr, 30, 0);
+      writeU16LE(cdHdr, 32, 0);
+      writeU16LE(cdHdr, 34, 0);
+      writeU16LE(cdHdr, 36, 0);
+      writeU32LE(cdHdr, 38, 0);
+      writeU32LE(cdHdr, 42, offset);
+      cdHdr.set(nameBytes, 46);
+      centrals.push(cdHdr);
+
+      offset += localHdr.length + dataBytes.length;
+    }
+
+    var cdSize = 0;
+    for (var j = 0; j < centrals.length; j++) cdSize += centrals[j].length;
+
+    var eocd = new Uint8Array(22);
+    writeU32LE(eocd, 0, 0x06054b50);
+    writeU16LE(eocd, 4, 0);
+    writeU16LE(eocd, 6, 0);
+    writeU16LE(eocd, 8, entries.length);
+    writeU16LE(eocd, 10, entries.length);
+    writeU32LE(eocd, 12, cdSize);
+    writeU32LE(eocd, 16, offset);
+    writeU16LE(eocd, 20, 0);
+
+    var totalLen = offset + cdSize + eocd.length;
+    var out = new Uint8Array(totalLen);
+    var pos = 0;
+    for (var a = 0; a < locals.length; a++) {
+      out.set(locals[a], pos);
+      pos += locals[a].length;
+    }
+    for (var b = 0; b < centrals.length; b++) {
+      out.set(centrals[b], pos);
+      pos += centrals[b].length;
+    }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  /* --------------------------------------------------------------------------
+     3. ECMA-376 OpenXML Template Builders
+     -------------------------------------------------------------------------- */
+  function colLetter(idx0) {
+    var s = '';
+    var n = idx0 + 1;
+    while (n > 0) {
+      var rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function makeCellXml(ref, val, styleId) {
+    var sAttr = styleId !== undefined ? (' s="' + styleId + '"') : '';
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return '<c r="' + ref + '"' + sAttr + '><v>' + val + '</v></c>';
+    }
+    var txt = String(val === undefined || val === null ? '' : val);
+    var preserve = /^\s|\s$|\n/.test(txt) ? ' xml:space="preserve"' : '';
+    return '<c r="' + ref + '"' + sAttr + ' t="inlineStr"><is><t' + preserve + '>' + xmlEsc(txt) + '</t></is></c>';
+  }
+
+  function buildContentTypesXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+      '<Default Extension="xml" ContentType="application/xml"/>',
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+      '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+      '</Types>'
+    ].join('');
+  }
+
+  function buildRootRelsXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>',
+      '</Relationships>'
+    ].join('');
+  }
+
+  function buildWorkbookXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
+      '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="22000" windowHeight="13000"/></bookViews>',
+      '<sheets>',
+      '<sheet name="Template_Agenda" sheetId="1" r:id="rId1"/>',
+      '<sheet name="Panduan_Isi" sheetId="2" r:id="rId2"/>',
+      '</sheets>',
+      '</workbook>'
+    ].join('');
+  }
+
+  function buildWorkbookRelsXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>',
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>',
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
+      '</Relationships>'
+    ].join('');
+  }
+
+  function buildStylesXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<fonts count="3">',
+      '<font><sz val="11"/><name val="Calibri"/><color rgb="FF1D1D1F"/></font>',
+      '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>',
+      '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF1D1D1F"/></font>',
+      '</fonts>',
+      '<fills count="4">',
+      '<fill><patternFill patternType="none"/></fill>',
+      '<fill><patternFill patternType="gray125"/></fill>',
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF248A3D"/></patternFill></fill>',
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFF2FAF4"/></patternFill></fill>',
+      '</fills>',
+      '<borders count="3">',
+      '<border><left/><right/><top/><bottom/><diagonal/></border>',
+      '<border><left/><right/><top/><bottom style="thin"><color rgb="FF1B6B2E"/></bottom><diagonal/></border>',
+      '<border><left style="thin"><color rgb="FFD8E2DC"/></left><right style="thin"><color rgb="FFD8E2DC"/></right><top style="thin"><color rgb="FFD8E2DC"/></top><bottom style="thin"><color rgb="FFD8E2DC"/></bottom><diagonal/></border>',
+      '</borders>',
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+      '<cellXfs count="4">',
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
+      '<xf numFmtId="0" fontId="0" fillId="3" borderId="2" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+      '<xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
+      '</cellXfs>',
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
+      '</styleSheet>'
+    ].join('');
+  }
+
+  function buildTemplateSheetXml() {
+    var headers = [
+      'Tanggal', 'Judul_Agenda', 'Tipe', 'Kategori', 'Jam_Mulai',
+      'Durasi_Menit', 'Sumber', 'Prioritas', 'Deskripsi_Langkah', 'Target_Output'
+    ];
+    var widths = [14, 36, 14, 16, 13, 14, 22, 11, 52, 32];
+
+    var colsXml = '<cols>' + widths.map(function (w, idx) {
+      return '<col min="' + (idx + 1) + '" max="' + (idx + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join('') + '</cols>';
+
+    var rowsXml = [];
+    rowsXml.push('<row r="1" ht="26" customHeight="1">' + headers.map(function (h, c) {
+      return makeCellXml(colLetter(c) + '1', h, 1);
+    }).join('') + '</row>');
+
+    EXAMPLE_ROWS.forEach(function (rArr, rIdx) {
+      var rNum = rIdx + 2;
+      rowsXml.push('<row r="' + rNum + '" ht="44" customHeight="1">' + rArr.map(function (val, c) {
+        return makeCellXml(colLetter(c) + rNum, val, 2);
+      }).join('') + '</row>');
+    });
+
+    var validations = [
+      '<dataValidation type="list" allowBlank="1" sqref="C2:C1000"><formula1>&quot;Agenda,Timebox,Keduanya&quot;</formula1></dataValidation>',
+      '<dataValidation type="list" allowBlank="1" sqref="D2:D1000"><formula1>&quot;Lomba,Sertifikasi,Beasiswa,Organisasi,Magang,Rekrutmen,Skripsi,Kebugaran,Kuliah,Timebox&quot;</formula1></dataValidation>',
+      '<dataValidation type="list" allowBlank="1" sqref="F2:F1000"><formula1>&quot;30,60,90,120,150,180,240&quot;</formula1></dataValidation>',
+      '<dataValidation type="list" allowBlank="1" sqref="G2:G1000"><formula1>&quot;Restu Pribadi,Tim Insan Airlangga,Sinergi Tim+Restu&quot;</formula1></dataValidation>',
+      '<dataValidation type="list" allowBlank="1" sqref="H2:H1000"><formula1>&quot;1,2,3,4,5&quot;</formula1></dataValidation>'
+    ].join('');
+
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>',
+      '<sheetFormatPr defaultRowHeight="20"/>',
+      colsXml,
+      '<sheetData>' + rowsXml.join('') + '</sheetData>',
+      '<dataValidations count="5">' + validations + '</dataValidations>',
+      '</worksheet>'
+    ].join('');
+  }
+
+  function buildGuideSheetXml() {
+    var rowsData = [
+      ['PANDUAN RESMI TEMPLATE RESTU COMPASS (.XLSX)', 'Ringkasan Pengisian Cepat & Otomatisasi Kalender', ''],
+      ['1. Unduh & Isi', 'Isi agenda pada sheet Template_Agenda mulai baris ke-2 (atau baris 6 jika baris [CONTOH] ingin dilewati).', 'Gunakan drag-fill di Excel/Sheets untuk jadwal mingguan rutin.'],
+      ['2. Kolom Wajib', 'Kolom A (Tanggal) dan Kolom B (Judul_Agenda) wajib terisi pada setiap baris.', 'Format tanggal mendukung YYYY-MM-DD, DD/MM/YYYY, maupun tanggal native Excel.'],
+      ['3. Pilihan Tipe (Kolom C)', 'Agenda (All-Day / Kalender), Timebox (Blok Waktu 05:00-23:00 WIB), atau Keduanya.', 'Kosong = default Agenda.'],
+      ['4. Kategori Resmi (Kolom D)', 'Lomba, Sertifikasi, Beasiswa, Organisasi, Magang, Rekrutmen, Skripsi, Kebugaran, Kuliah, Timebox.', 'Menentukan warna pill di kalender & filter My Calendars.'],
+      ['5. Jam & Durasi (Kolom E-F)', 'Jam_Mulai format 24 jam WIB (contoh 06:30 atau rentang 09:00-10:30). Durasi dalam menit (30-480).', 'Untuk Timebox, jika Jam_Mulai kosong otomatis masuk 09:00 WIB.'],
+      ['6. Sumber & Prioritas (G-H)', 'Sumber: Restu Pribadi / Tim Insan Airlangga / Sinergi Tim+Restu. Prioritas 1-5.', 'Prioritas 5 otomatis menampilkan ikon bintang Kritis di kalender.'],
+      ['7. Langkah & Output (I-J)', 'Isi langkah detail & target deliverable untuk muncul utuh di Sidebar Inspector.', 'Mendukung baris baru (Alt+Enter di Excel).'],
+      ['8. Pindah-Pindahkan Mudah', 'Setelah diunggah ke RESTU COMPASS, seret pill agenda antar tanggal di Month/Week View atau ubah jam di Timebox Studio.', 'Di iPhone/HP gunakan tombol Quick Move (-1H / +1H / Tanggal) di Inspector.']
+    ];
+
+    var colsXml = '<cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="54" customWidth="1"/><col min="3" max="3" width="46" customWidth="1"/></cols>';
+    var rXml = rowsData.map(function (r, idx) {
+      var rNum = idx + 1;
+      var sId = idx === 0 ? 1 : (idx <= 8 ? 3 : 2);
+      var cStyle = idx === 0 ? 1 : (idx % 2 === 1 ? 2 : 0);
+      return '<row r="' + rNum + '" ht="' + (idx === 0 ? 26 : 32) + '" customHeight="1">' + r.map(function (v, ci) {
+        return makeCellXml(colLetter(ci) + rNum, v, idx === 0 ? 1 : (ci === 0 ? sId : cStyle));
+      }).join('') + '</row>';
+    }).join('');
+
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<sheetViews><sheetView workbookViewId="0"/></sheetViews>',
+      '<sheetFormatPr defaultRowHeight="20"/>',
+      colsXml,
+      '<sheetData>' + rXml + '</sheetData>',
+      '</worksheet>'
+    ].join('');
+  }
+
+  function generateTemplateBlob() {
+    var files = [
+      { name: '[Content_Types].xml', data: utf8Encode(buildContentTypesXml()) },
+      { name: '_rels/.rels', data: utf8Encode(buildRootRelsXml()) },
+      { name: 'xl/workbook.xml', data: utf8Encode(buildWorkbookXml()) },
+      { name: 'xl/_rels/workbook.xml.rels', data: utf8Encode(buildWorkbookRelsXml()) },
+      { name: 'xl/styles.xml', data: utf8Encode(buildStylesXml()) },
+      { name: 'xl/worksheets/sheet1.xml', data: utf8Encode(buildTemplateSheetXml()) },
+      { name: 'xl/worksheets/sheet2.xml', data: utf8Encode(buildGuideSheetXml()) }
+    ];
+    return new Blob([buildZipStore(files)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+  }
+
+  function downloadTemplate() {
+    var blob = generateTemplateBlob();
+    var filename = 'RESTU_COMPASS_Template_Agenda.xlsx';
+    if (global.RC_UI && typeof global.RC_UI.triggerDownloadBlob === 'function') {
+      global.RC_UI.triggerDownloadBlob(filename, blob, blob.type);
+    } else if (typeof document !== 'undefined' && typeof URL !== 'undefined') {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    return filename;
+  }
+
+  /* --------------------------------------------------------------------------
+     4. PKZIP Central Directory Reader + DeflateStream Decompressor
+     -------------------------------------------------------------------------- */
+  async function inflateRawBytes(compressedBytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('Browser ini belum mendukung DecompressionStream untuk membaca .xlsx terkompresi.');
+    }
+    var ds = new DecompressionStream('deflate-raw');
+    var writer = ds.writable.getWriter();
+    writer.write(compressedBytes);
+    writer.close();
+    var res = new Response(ds.readable);
+    var ab = await res.arrayBuffer();
+    return new Uint8Array(ab);
+  }
+
+  function parseZipDirectory(u8) {
+    if (!u8 || u8.length < 22 || u8[0] !== 0x50 || u8[1] !== 0x4B || u8[2] !== 0x03 || u8[3] !== 0x04) {
+      throw new Error('File bukan format .xlsx yang valid. Pastikan kamu mengunggah file Excel (.xlsx) dari template.');
+    }
+    var scanStart = Math.max(0, u8.length - 65557);
+    var eocdPos = -1;
+    for (var i = u8.length - 22; i >= scanStart; i--) {
+      if (u8[i] === 0x50 && u8[i + 1] === 0x4B && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) {
+        eocdPos = i;
+        break;
+      }
+    }
+    if (eocdPos === -1) {
+      throw new Error('Struktur ZIP Central Directory pada file .xlsx tidak ditemukan.');
+    }
+
+    var cdCount = readU16LE(u8, eocdPos + 10);
+    var cdOffset = readU32LE(u8, eocdPos + 16);
+    var map = {};
+    var p = cdOffset;
+
+    for (var e = 0; e < cdCount; e++) {
+      if (p + 46 > u8.length || readU32LE(u8, p) !== 0x02014b50) {
+        throw new Error('Header Central Directory ZIP tidak valid.');
+      }
+      var method = readU16LE(u8, p + 10);
+      var compSize = readU32LE(u8, p + 20);
+      var uncompSize = readU32LE(u8, p + 24);
+      var nameLen = readU16LE(u8, p + 28);
+      var extraLen = readU16LE(u8, p + 30);
+      var commentLen = readU16LE(u8, p + 32);
+      var localOff = readU32LE(u8, p + 42);
+      var rawName = utf8Decode(u8.subarray(p + 46, p + 46 + nameLen)).replace(/^\/+/, '');
+      map[rawName] = {
+        name: rawName,
+        method: method,
+        compSize: compSize,
+        uncompSize: uncompSize,
+        localOff: localOff
+      };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return map;
+  }
+
+  async function readZipEntryText(u8, entry) {
+    if (!entry) return null;
+    if (entry.uncompSize > MAX_ENTRY_BYTES || entry.compSize > MAX_ENTRY_BYTES) {
+      throw new Error('Ukuran XML internal .xlsx melebihi batas aman 25 MB.');
+    }
+    var lo = entry.localOff;
+    if (lo + 30 > u8.length || readU32LE(u8, lo) !== 0x04034b50) {
+      throw new Error('Local File Header ZIP rusak untuk "' + entry.name + '".');
+    }
+    var lnLen = readU16LE(u8, lo + 26);
+    var leLen = readU16LE(u8, lo + 28);
+    var dataStart = lo + 30 + lnLen + leLen;
+    var slice = u8.subarray(dataStart, dataStart + entry.compSize);
+
+    var rawBytes;
+    if (entry.method === 0) {
+      rawBytes = slice;
+    } else if (entry.method === 8) {
+      rawBytes = await inflateRawBytes(slice);
+      if (rawBytes.length > MAX_ENTRY_BYTES) {
+        throw new Error('Data XML terdekompresi melebihi batas aman 25 MB.');
+      }
+    } else {
+      throw new Error('Metode kompresi ZIP (' + entry.method + ') belum didukung.');
+    }
+    return utf8Decode(rawBytes);
+  }
+
+  /* --------------------------------------------------------------------------
+     5. OpenXML Spreadsheet Parser & Smart Date / Time / Category Normalizer
+     -------------------------------------------------------------------------- */
+  function parseXmlDoc(xmlStr) {
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(xmlStr, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) {
+      throw new Error('XML internal di dalam file .xlsx gagal diparse.');
+    }
+    return doc;
+  }
+
+  function childElementsByLocal(el, localName) {
+    var out = [];
+    if (!el || !el.childNodes) return out;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var ch = el.childNodes[i];
+      if (ch && ch.nodeType === 1 && (ch.localName === localName || ch.nodeName === localName || (ch.nodeName && ch.nodeName.split(':').pop() === localName))) {
+        out.push(ch);
+      }
+    }
+    return out;
+  }
+
+  function allElementsByLocal(root, localName) {
+    var list = root.getElementsByTagName('*');
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.localName === localName || (el.nodeName && el.nodeName.split(':').pop() === localName)) {
+        out.push(el);
+      }
+    }
+    return out;
+  }
+
+  function collectRichText(containerEl) {
+    var ts = allElementsByLocal(containerEl, 't');
+    var buf = '';
+    for (var i = 0; i < ts.length; i++) {
+      buf += ts[i].textContent || '';
+    }
+    return buf;
+  }
+
+  function colRefToIndex(refStr) {
+    var m = /^([A-Za-z]+)\d+$/.exec(String(refStr || '').trim());
+    if (!m) return -1;
+    var letters = m[1].toUpperCase();
+    var idx = 0;
+    for (var i = 0; i < letters.length; i++) {
+      idx = idx * 26 + (letters.charCodeAt(i) - 64);
+    }
+    return idx - 1;
+  }
+
+  function normalizeHeaderKey(raw) {
+    var key = String(raw || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    if (/^(tanggal|date|tgl|hari)$/.test(key)) return 'date';
+    if (/^(judulagenda|judul|title|namaagenda|kegiatan|agenda|event|program)$/.test(key)) return 'title';
+    if (/^(tipe|type|jenis|mode)$/.test(key)) return 'kind';
+    if (/^(kategori|category|cat|label)$/.test(key)) return 'category';
+    if (/^(jammulai|jam|waktu|starttime|time|pukul)$/.test(key)) return 'startTime';
+    if (/^(durasimenit|durasi|duration|menit|lama)$/.test(key)) return 'duration';
+    if (/^(sumber|source|tim|pemilik)$/.test(key)) return 'source';
+    if (/^(prioritas|priority|urgensi|urgency|level)$/.test(key)) return 'priority';
+    if (/^(deskripsilangkah|deskripsi|detail|catatan|langkah|notes|description)$/.test(key)) return 'detail';
+    if (/^(targetoutput|output|deliverable|target|hasil)$/.test(key)) return 'deliverable';
+    return null;
+  }
+
+  function isValidYMD(y, m, d) {
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return false;
+    if (y < 2020 || y > 2038 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === m && dt.getUTCDate() === d;
+  }
+
+  function pad2(n) {
+    var x = Math.floor(Number(n) || 0);
+    return x < 10 ? '0' + x : String(x);
+  }
+
+  var MONTH_MAP = {
+    jan: 1, januari: 1, january: 1,
+    feb: 2, februari: 2, february: 2,
+    mar: 3, maret: 3, march: 3,
+    apr: 4, april: 4,
+    mei: 5, may: 5,
+    jun: 6, juni: 6, june: 6,
+    jul: 7, juli: 7, july: 7,
+    agu: 8, agustus: 8, aug: 8, august: 8,
+    sep: 9, september: 9, sept: 9,
+    okt: 10, oktober: 10, oct: 10, october: 10,
+    nov: 11, november: 11,
+    des: 12, desember: 12, dec: 12, december: 12
+  };
+
+  function normalizeExcelDate(raw) {
+    if (raw === undefined || raw === null) return { ok: false, error: 'Tanggal kosong' };
+    var str = String(raw).trim();
+    if (!str) return { ok: false, error: 'Tanggal kosong' };
+
+    // Excel Serial Date (integer or float)
+    if (typeof raw === 'number' || /^\d+(\.\d+)?$/.test(str)) {
+      var num = Number(str);
+      if (num >= 40000 && num <= 60000) {
+        var serialInt = Math.floor(num);
+        var frac = num - serialInt;
+        var dt = new Date(Date.UTC(1899, 11, 30) + serialInt * 86400000);
+        var yy = dt.getUTCFullYear();
+        var mm = dt.getUTCMonth() + 1;
+        var dd = dt.getUTCDate();
+        if (!isValidYMD(yy, mm, dd)) return { ok: false, error: 'Tanggal serial Excel di luar rentang' };
+        return { ok: true, iso: yy + '-' + pad2(mm) + '-' + pad2(dd), timeFrac: frac > 0.0001 ? frac : null };
+      }
+      return { ok: false, error: 'Angka tanggal tidak dikenali ("' + str + '")' };
+    }
+
+    // YYYY-MM-DD or YYYY/MM/DD
+    var isoM = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s](\d{1,2}):(\d{2}))?/.exec(str);
+    if (isoM) {
+      var y1 = parseInt(isoM[1], 10);
+      var m1 = parseInt(isoM[2], 10);
+      var d1 = parseInt(isoM[3], 10);
+      if (!isValidYMD(y1, m1, d1)) return { ok: false, error: 'Tanggal kalender tidak valid ("' + str + '")' };
+      var extraHm = (isoM[4] !== undefined && isoM[5] !== undefined) ? (pad2(isoM[4]) + ':' + isoM[5]) : '';
+      return { ok: true, iso: y1 + '-' + pad2(m1) + '-' + pad2(d1), timeStr: extraHm };
+    }
+
+    // DD/MM/YYYY or DD-MM-YYYY
+    var idM = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(str);
+    if (idM) {
+      var d2 = parseInt(idM[1], 10);
+      var m2 = parseInt(idM[2], 10);
+      var y2 = parseInt(idM[3], 10);
+      if (!isValidYMD(y2, m2, d2)) return { ok: false, error: 'Tanggal kalender tidak valid ("' + str + '")' };
+      return { ok: true, iso: y2 + '-' + pad2(m2) + '-' + pad2(d2) };
+    }
+
+    // 15 Jan 2027 / 15 Agu 2027
+    var txtM = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(str);
+    if (txtM) {
+      var d3 = parseInt(txtM[1], 10);
+      var mName = txtM[2].toLowerCase();
+      var m3 = MONTH_MAP[mName] || MONTH_MAP[mName.slice(0, 3)] || 0;
+      var y3 = parseInt(txtM[3], 10);
+      if (!isValidYMD(y3, m3, d3)) return { ok: false, error: 'Format tanggal teks tidak valid ("' + str + '")' };
+      return { ok: true, iso: y3 + '-' + pad2(m3) + '-' + pad2(d3) };
+    }
+
+    return { ok: false, error: 'Format tanggal tidak dikenali ("' + str + '")' };
+  }
+
+  function normalizeTimeAndDuration(rawTime, rawDur, fallbackTimeStr, fallbackTimeFrac) {
+    var durExplicit = Number(rawDur);
+    var hasExplicitDur = Number.isFinite(durExplicit) && durExplicit > 0;
+    var duration = hasExplicitDur ? Math.max(30, Math.min(480, Math.round(durExplicit))) : 60;
+
+    var src = (rawTime !== undefined && rawTime !== null && String(rawTime).trim() !== '')
+      ? rawTime
+      : (fallbackTimeStr || (fallbackTimeFrac != null ? fallbackTimeFrac : ''));
+
+    if (src === undefined || src === null || String(src).trim() === '') {
+      return { hasTime: false, startTime: '', startMinute: null, duration: duration };
+    }
+
+    if (typeof src === 'number' || /^\d*\.?\d+$/.test(String(src).trim())) {
+      var num = Number(src);
+      if (Number.isFinite(num) && num >= 0) {
+        var frac = num >= 1 ? (num % 1) : num;
+        var mins = Math.round(frac * 1440);
+        mins = Math.max(0, Math.min(1439, mins));
+        var hh = Math.floor(mins / 60);
+        var mm = mins % 60;
+        return { hasTime: true, startTime: pad2(hh) + ':' + pad2(mm), startMinute: mins, duration: duration };
+      }
+    }
+
+    var str = String(src).trim().replace(/wib/gi, '').trim();
+    // Range e.g. 09:00-10:30 or 09.00 - 10.30
+    var rangeM = /^(\d{1,2})[:.](\d{2})\s*[-]\s*(\d{1,2})[:.](\d{2})$/.exec(str);
+    if (rangeM) {
+      var sh = Math.max(0, Math.min(23, parseInt(rangeM[1], 10)));
+      var sm = Math.max(0, Math.min(59, parseInt(rangeM[2], 10)));
+      var eh = Math.max(0, Math.min(23, parseInt(rangeM[3], 10)));
+      var em = Math.max(0, Math.min(59, parseInt(rangeM[4], 10)));
+      var startM = sh * 60 + sm;
+      var endM = eh * 60 + em;
+      if (!hasExplicitDur && endM > startM) {
+        duration = Math.max(30, Math.min(480, endM - startM));
+      }
+      return { hasTime: true, startTime: pad2(sh) + ':' + pad2(sm), startMinute: startM, duration: duration };
+    }
+
+    var singleM = /^(\d{1,2})[:.](\d{2})$/.exec(str);
+    if (singleM) {
+      var h1 = Math.max(0, Math.min(23, parseInt(singleM[1], 10)));
+      var m1 = Math.max(0, Math.min(59, parseInt(singleM[2], 10)));
+      return { hasTime: true, startTime: pad2(h1) + ':' + pad2(m1), startMinute: h1 * 60 + m1, duration: duration };
+    }
+
+    return { hasTime: false, startTime: '', startMinute: null, duration: duration };
+  }
+
+  function normalizeKind(raw) {
+    var k = String(raw || '').trim().toLowerCase();
+    if (/^(timebox|tb|blok|timeboxing|fokus)$/.test(k)) return 'timebox';
+    if (/^(keduanya|both|all|agenda\+timebox|duaduanya)$/.test(k)) return 'both';
+    return 'event';
+  }
+
+  function normalizeCategory(raw, titleStr) {
+    var s = String(raw || '').trim();
+    if (s) {
+      var low = s.toLowerCase();
+      for (var i = 0; i < VALID_CATEGORIES.length; i++) {
+        if (VALID_CATEGORIES[i].toLowerCase() === low) return VALID_CATEGORIES[i];
+      }
+      if (/^(timeboxing|fokus)$/.test(low)) return 'Timebox';
+      if (/^(olahraga|lari|fisik|gym|health)$/.test(low)) return 'Kebugaran';
+      if (/^(akademik|kelas|uts|uas)$/.test(low)) return 'Kuliah';
+      if (/^(kompetisi|contest)$/.test(low)) return 'Lomba';
+      if (/^(sertif|bahasa|toefl|ielts|cfa|bmc)$/.test(low)) return 'Sertifikasi';
+      if (/^(org|kspm|hima|bem)$/.test(low)) return 'Organisasi';
+      if (/^(internship|pkL)$/.test(low)) return 'Magang';
+    }
+    var tl = String(titleStr || '').toLowerCase();
+    if (/(lari|endurance|gym|kebugaran|kesemaptaan|pushup|jogging)/.test(tl)) return 'Kebugaran';
+    if (/(beasiswa|unggulan|bulps|genbi|djarum|lpdp|bi )/.test(tl)) return 'Beasiswa';
+    if (/(lomba|kbmk|keuangan|rgs|research|call for|hackathon|kompetisi)/.test(tl)) return 'Lomba';
+    if (/(sertifikasi|cfa|bmc|bloomberg|pl-300|fmva|brevet|sap|toefl|ielts|wmi)/.test(tl)) return 'Sertifikasi';
+    if (/(kuliah|uts|uas|matkul|akuntansi|sks)/.test(tl)) return 'Kuliah';
+    if (/(skripsi|sempro|sidang)/.test(tl)) return 'Skripsi';
+    if (/(magang|intern|ojk|kemenkeu|mandiri|bni|danantara)/.test(tl)) return 'Magang';
+    if (/(kspm|bem|hima|komunita|organisasi)/.test(tl)) return 'Organisasi';
+    return 'Rekrutmen';
+  }
+
+  function normalizeSource(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return 'Restu Pribadi';
+    var low = s.toLowerCase();
+    if (low.indexOf('sinergi') !== -1) return 'Sinergi Tim+Restu';
+    if (low.indexOf('tim') !== -1 || low.indexOf('airlangga') !== -1) return 'Tim Insan Airlangga';
+    return 'Restu Pribadi';
+  }
+
+  function readCellValue(cEl, sharedStrings) {
+    var t = cEl.getAttribute('t') || '';
+    if (t === 'inlineStr') {
+      var isArr = childElementsByLocal(cEl, 'is');
+      return isArr.length ? collectRichText(isArr[0]) : collectRichText(cEl);
+    }
+    var vArr = childElementsByLocal(cEl, 'v');
+    var vText = vArr.length ? (vArr[0].textContent || '') : '';
+    if (t === 's') {
+      var ix = parseInt(vText, 10);
+      return Number.isFinite(ix) && sharedStrings[ix] !== undefined ? sharedStrings[ix] : '';
+    }
+    if (t === 'b') return vText === '1' ? 'TRUE' : 'FALSE';
+    if (t === 'str' || t === 'e') return vText;
+    if (vText !== '' && /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(vText.trim())) {
+      return Number(vText.trim());
+    }
+    return vText;
+  }
+
+  function extractRowsFromSheetXml(sheetXmlStr, sharedStrings) {
+    var doc = parseXmlDoc(sheetXmlStr);
+    var rowEls = allElementsByLocal(doc, 'row');
+    var rows = [];
+    for (var i = 0; i < rowEls.length; i++) {
+      var cEls = childElementsByLocal(rowEls[i], 'c');
+      var rowArr = [];
+      var seq = 0;
+      for (var j = 0; j < cEls.length; j++) {
+        var cEl = cEls[j];
+        var ref = cEl.getAttribute('r');
+        var colIx = ref ? colRefToIndex(ref) : -1;
+        if (colIx < 0) colIx = seq;
+        seq = colIx + 1;
+        rowArr[colIx] = readCellValue(cEl, sharedStrings);
+      }
+      var hasVal = rowArr.some(function (cell) {
+        return cell !== undefined && cell !== null && String(cell).trim() !== '';
+      });
+      if (hasVal) rows.push({ rowNum: parseInt(rowEls[i].getAttribute('r') || String(i + 1), 10) || (i + 1), cells: rowArr });
+    }
+    return rows;
+  }
+
+  function resolveTargetSheetPath(entries, wbXml, wbRelsXml) {
+    var wbDoc = parseXmlDoc(wbXml);
+    var sheets = allElementsByLocal(wbDoc, 'sheet');
+    if (!sheets.length) return 'xl/worksheets/sheet1.xml';
+
+    var targetSheetEl = sheets[0];
+    for (var i = 0; i < sheets.length; i++) {
+      var nm = String(sheets[i].getAttribute('name') || '').trim().toLowerCase();
+      if (nm === 'template_agenda' || nm === 'template agenda') {
+        targetSheetEl = sheets[i];
+        break;
+      }
+    }
+
+    var rid = targetSheetEl.getAttribute('r:id') || targetSheetEl.getAttribute('id') || '';
+    if (wbRelsXml && rid) {
+      var relsDoc = parseXmlDoc(wbRelsXml);
+      var rels = allElementsByLocal(relsDoc, 'Relationship');
+      for (var k = 0; k < rels.length; k++) {
+        if (rels[k].getAttribute('Id') === rid) {
+          var tgt = String(rels[k].getAttribute('Target') || '').replace(/^\/+/, '');
+          if (tgt.indexOf('xl/') !== 0) tgt = 'xl/' + tgt.replace(/^\.\//, '');
+          if (entries[tgt]) return tgt;
+        }
+      }
+    }
+    if (entries['xl/worksheets/sheet1.xml']) return 'xl/worksheets/sheet1.xml';
+    var keys = Object.keys(entries).filter(function (k) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(k); });
+    return keys[0] || '';
+  }
+
+  async function parseXlsxFile(file, context) {
+    context = context || {};
+    if (!file) throw new Error('Tidak ada file yang dipilih.');
+    var fileName = String(file.name || 'jadwal.xlsx');
+    if (file.name && !/\.xlsx$/i.test(fileName)) {
+      throw new Error('Format file "' + fileName + '" tidak didukung. Gunakan template .xlsx resmi dari tombol Unduh Template di atas.');
+    }
+    if (typeof file.size === 'number' && file.size > MAX_FILE_BYTES) {
+      throw new Error('Ukuran file (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB) melebihi batas maksimal 5 MB.');
+    }
+
+    var ab = typeof file.arrayBuffer === 'function'
+      ? await file.arrayBuffer()
+      : await new Response(file).arrayBuffer();
+    var u8 = new Uint8Array(ab);
+    var entries = parseZipDirectory(u8);
+
+    var wbEntry = entries['xl/workbook.xml'];
+    if (!wbEntry) {
+      throw new Error('Struktur OpenXML tidak lengkap (xl/workbook.xml tidak ditemukan).');
+    }
+    var wbXml = await readZipEntryText(u8, wbEntry);
+    var wbRelsXml = entries['xl/_rels/workbook.xml.rels'] ? await readZipEntryText(u8, entries['xl/_rels/workbook.xml.rels']) : null;
+    var ssXml = entries['xl/sharedStrings.xml'] ? await readZipEntryText(u8, entries['xl/sharedStrings.xml']) : null;
+
+    var sharedStrings = [];
+    if (ssXml) {
+      var ssDoc = parseXmlDoc(ssXml);
+      var siEls = allElementsByLocal(ssDoc, 'si');
+      for (var i = 0; i < siEls.length; i++) {
+        sharedStrings.push(collectRichText(siEls[i]));
+      }
+    }
+
+    var sheetPath = resolveTargetSheetPath(entries, wbXml, wbRelsXml);
+    if (!sheetPath || !entries[sheetPath]) {
+      throw new Error('Worksheet data tidak ditemukan di dalam file .xlsx.');
+    }
+    var sheetXml = await readZipEntryText(u8, entries[sheetPath]);
+    var rawRows = extractRowsFromSheetXml(sheetXml, sharedStrings);
+    if (rawRows.length < 1) {
+      throw new Error('Sheet "' + sheetPath + '" kosong tanpa baris header.');
+    }
+
+    var headerCells = rawRows[0].cells;
+    var colMap = {};
+    for (var c = 0; c < headerCells.length; c++) {
+      var field = normalizeHeaderKey(headerCells[c]);
+      if (field && colMap[field] === undefined) colMap[field] = c;
+    }
+    if (colMap.date === undefined || colMap.title === undefined) {
+      throw new Error('Header kolom wajib "Tanggal" dan "Judul_Agenda" tidak ditemukan. Unduh ulang template resmi RESTU_COMPASS_Template_Agenda.xlsx.');
+    }
+
+    var dataRows = rawRows.slice(1);
+    if (dataRows.length > MAX_DATA_ROWS) {
+      throw new Error('Jumlah baris data (' + dataRows.length + ') melebihi batas maksimal 2.500 baris per unggahan.');
+    }
+
+    // Build duplicate & conflict lookup sets
+    var existingEvents = []
+      .concat(Array.isArray(context.customEvents) ? context.customEvents : [])
+      .concat(Array.isArray(context.seedEvents) ? context.seedEvents : []);
+    var existingBlocks = Array.isArray(context.timeboxBlocks) ? context.timeboxBlocks : [];
+
+    var seenEvKeys = new Set();
+    var seenTbKeys = new Set();
+    var criticalByDate = {};
+
+    existingEvents.forEach(function (ev) {
+      if (!ev || !ev.date) return;
+      var dIso = String(ev.date).slice(0, 10);
+      var tKey = String(ev.title || ev.program || '').trim().toLowerCase();
+      if (tKey) seenEvKeys.add(dIso + '|' + tKey);
+      if (!criticalByDate[dIso]) criticalByDate[dIso] = [];
+      if (ev.isCritical || Number(ev.urgency) >= 5 || !ev.isCustom) {
+        criticalByDate[dIso].push(String(ev.title || ev.program || 'Agenda'));
+      }
+    });
+
+    existingBlocks.forEach(function (b) {
+      if (!b || !b.date) return;
+      var dIso = String(b.date).slice(0, 10);
+      var tKey = String(b.title || '').trim().toLowerCase();
+      var sm = Number(b.startMinute) || 540;
+      if (tKey) seenTbKeys.add(dIso + '|' + tKey + '|' + sm);
+    });
+
+    var parsedRows = [];
+    for (var r = 0; r < dataRows.length; r++) {
+      var dr = dataRows[r];
+      var cells = dr.cells;
+      var rawDate = colMap.date !== undefined ? cells[colMap.date] : '';
+      var rawTitle = colMap.title !== undefined ? cells[colMap.title] : '';
+      var rawKind = colMap.kind !== undefined ? cells[colMap.kind] : '';
+      var rawCat = colMap.category !== undefined ? cells[colMap.category] : '';
+      var rawTime = colMap.startTime !== undefined ? cells[colMap.startTime] : '';
+      var rawDur = colMap.duration !== undefined ? cells[colMap.duration] : '';
+      var rawSrc = colMap.source !== undefined ? cells[colMap.source] : '';
+      var rawPrio = colMap.priority !== undefined ? cells[colMap.priority] : '';
+      var rawDet = colMap.detail !== undefined ? cells[colMap.detail] : '';
+      var rawOut = colMap.deliverable !== undefined ? cells[colMap.deliverable] : '';
+
+      var titleStr = String(rawTitle === undefined || rawTitle === null ? '' : rawTitle).trim().slice(0, 160);
+      var dateNorm = normalizeExcelDate(rawDate);
+      var timeNorm = normalizeTimeAndDuration(rawTime, rawDur, dateNorm.timeStr, dateNorm.timeFrac);
+      var kind = normalizeKind(rawKind);
+      var category = normalizeCategory(rawCat, titleStr);
+      var source = normalizeSource(rawSrc);
+      var prioNum = parseInt(rawPrio, 10);
+      var priority = Number.isFinite(prioNum) ? Math.max(1, Math.min(5, prioNum)) : 4;
+      var detail = String(rawDet === undefined || rawDet === null ? '' : rawDet).trim();
+      var deliverable = String(rawOut === undefined || rawOut === null ? '' : rawOut).trim();
+
+      var isExample = /^\[contoh\]/i.test(titleStr);
+      var errorMsg = '';
+      if (!dateNorm.ok) {
+        errorMsg = 'Baris ' + dr.rowNum + ': ' + dateNorm.error;
+      } else if (!titleStr) {
+        errorMsg = 'Baris ' + dr.rowNum + ': Judul_Agenda wajib diisi';
+      }
+
+      var status = 'VALID';
+      var noteMsg = '';
+      var dateIso = dateNorm.ok ? dateNorm.iso : String(rawDate || '');
+      var tbMin = timeNorm.hasTime ? Math.max(300, Math.min(1350, timeNorm.startMinute)) : 540;
+
+      if (errorMsg) {
+        status = 'ERROR';
+        noteMsg = errorMsg;
+      } else if (isExample) {
+        status = 'EXAMPLE';
+        noteMsg = 'Baris contoh bawaan template';
+      } else {
+        var titleLow = titleStr.toLowerCase();
+        var evDup = (kind === 'event' || kind === 'both') && seenEvKeys.has(dateIso + '|' + titleLow);
+        var tbDup = (kind === 'timebox' || kind === 'both') && seenTbKeys.has(dateIso + '|' + titleLow + '|' + tbMin);
+        if ((kind === 'both' && evDup && tbDup) || (kind === 'event' && evDup) || (kind === 'timebox' && tbDup)) {
+          status = 'DUPLICATE';
+          noteMsg = 'Sudah ada di kalender / file';
+        } else if (criticalByDate[dateIso] && criticalByDate[dateIso].length > 0) {
+          status = 'CONFLICT_INFO';
+          noteMsg = 'Ada agenda lain di tanggal ini (' + criticalByDate[dateIso][0] + ')';
+        }
+        if (status === 'VALID' || status === 'CONFLICT_INFO') {
+          if (kind === 'event' || kind === 'both') seenEvKeys.add(dateIso + '|' + titleLow);
+          if (kind === 'timebox' || kind === 'both') seenTbKeys.add(dateIso + '|' + titleLow + '|' + tbMin);
+        }
+      }
+
+      parsedRows.push({
+        uid: 'XROW-' + r + '-' + dr.rowNum,
+        rowNum: dr.rowNum,
+        date: dateIso,
+        title: titleStr,
+        kind: kind,
+        category: category,
+        startTime: timeNorm.hasTime ? timeNorm.startTime : (kind === 'timebox' ? '09:00' : ''),
+        startMinute: timeNorm.hasTime ? tbMin : (kind === 'timebox' ? 540 : null),
+        duration: timeNorm.duration,
+        source: source,
+        priority: priority,
+        detail: detail,
+        deliverable: deliverable,
+        status: status,
+        noteMsg: noteMsg,
+        isExample: isExample
+      });
+    }
+
+    return {
+      ok: true,
+      fileName: fileName,
+      rows: parsedRows
+    };
+  }
+
+  global.RC_XLSX_ENGINE = {
+    VALID_CATEGORIES: VALID_CATEGORIES.slice(),
+    EXAMPLE_ROWS: EXAMPLE_ROWS.slice(),
+    generateTemplateBlob: generateTemplateBlob,
+    downloadTemplate: downloadTemplate,
+    parseXlsxFile: parseXlsxFile,
+    normalizeExcelDate: normalizeExcelDate,
+    normalizeTimeAndDuration: normalizeTimeAndDuration
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -27906,6 +28709,24 @@ html.rc-auth-locked #auth-gate-overlay,
       cls: 'cat-timebox',
       matchCategories: ['Timebox'],
       stateKeys: ['Timebox']
+    },
+    {
+      key: 'Kebugaran',
+      label: 'Kebugaran & Fisik',
+      color: '#34C759',
+      cssVar: '#34C759',
+      cls: 'cat-kebugaran',
+      matchCategories: ['Kebugaran'],
+      stateKeys: ['Kebugaran']
+    },
+    {
+      key: 'Kuliah',
+      label: 'Kuliah & Akademik',
+      color: '#6E6E73',
+      cssVar: '#6E6E73',
+      cls: 'cat-kuliah',
+      matchCategories: ['Kuliah'],
+      stateKeys: ['Kuliah']
     }
   ];
 
@@ -28056,7 +28877,7 @@ html.rc-auth-locked #auth-gate-overlay,
     miniYear: 2027,
     miniMonth: 0,
     anchorMode: 'kickoff', // 'kickoff' (2027-01-06) | 'realtime'
-    activeCategories: new Set(['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Timebox']),
+    activeCategories: new Set(['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Kebugaran', 'Kuliah', 'Timebox']),
     categoryFilter: 'ALL', // backwards-compat optional single filter
     sourceFilter: 'ALL',   // 'ALL' | 'Restu Pribadi' | 'Tim Insan Airlangga' | 'Sinergi'
     searchQuery: '',
@@ -28191,18 +29012,17 @@ html.rc-auth-locked #auth-gate-overlay,
   var _escBound = false;
   var _calPollTimer = null;
   var _calRemoteListenerBound = false;
-  var _icsModalDraft = {
-    tab: 'export',
-    exportCats: null,
-    parsedEvents: null,
-    auditResult: null,
-    filename: '',
-    rawText: '',
-    dupMode: 'skip',
-    target: 'calendar',
-    defaultCat: 'Kuliah',
-    importSummary: null,
-    feedRotateArmed: false
+  var XLSX_BATCHES_KEY = 'rc_xlsx_batches_v1';
+  var _justDroppedId = null;
+  var _xlsxModalDraft = {
+    tab: 'upload',
+    fileName: '',
+    parseError: '',
+    rows: [],
+    selectedIds: {},
+    skipExamples: true,
+    skipDuplicates: true,
+    armedBatchId: null
   };
 
   function ensureEscapeHandler() {
@@ -28741,18 +29561,31 @@ html.rc-auth-locked #auth-gate-overlay,
       '.rc-pomo-time{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;color:var(--label-primary);}',
 
       /* Modals & Apple Popover Sheets */
+      '.cat-kebugaran{--cat-color:#34C759;}',
+      '.cat-kuliah{--cat-color:#6E6E73;}',
+      '.is-dragging{opacity:0.45 !important;transform:scale(0.97) !important;}',
+      '.rc-cal-cell.is-drop-target,.rc-cal-cell.is-drag-over,.rc-cal-week-allday.is-drag-over,.rc-cal-week-hour.is-drag-over{background:color-mix(in srgb,var(--accent-primary) 16%,var(--bg-surface)) !important;box-shadow:inset 0 0 0 1.5px var(--accent-primary) !important;}',
+      '@keyframes rcDropFlash{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-primary) 55%,transparent);transform:scale(1.03);}100%{box-shadow:none;transform:scale(1);}}',
+      '.is-just-dropped{animation:rcDropFlash 600ms var(--spring-snappy) both;}',
       '.rc-cal-modal-backdrop{position:fixed;inset:0;z-index:96;background:var(--backdrop-scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;}',
       '.rc-cal-modal-card{width:min(520px,95vw);max-height:88vh;overflow-y:auto;border-radius:var(--radius-modal);background:var(--glass-bg-elevated);-webkit-backdrop-filter:saturate(190%) blur(26px);backdrop-filter:saturate(190%) blur(26px);border:0.5px solid var(--glass-border);box-shadow:var(--shadow-modal);padding:20px;animation:rcViewEnter 220ms var(--spring-snappy) both;}',
+      '.rc-xlsx-modal-card{width:min(720px,96vw);}',
       '.rc-cal-sheet-backdrop{align-items:flex-end;padding:0;}',
       '.rc-cal-sheet-card{width:100%;max-height:84vh;border-radius:var(--radius-modal) var(--radius-modal) 0 0;padding:14px 16px max(24px,env(safe-area-inset-bottom)) 16px;}',
-      '.rc-ics-scope-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:var(--radius-tile);background:var(--bg-surface);border:0.5px solid var(--separator);cursor:pointer;text-align:left;transition:background-color 140ms ease,border-color 140ms ease;}',
-      '.rc-ics-scope-btn:hover{background:var(--accent-tint-bg);border-color:color-mix(in srgb,var(--accent-primary) 40%,transparent);}',
-      '.rc-ics-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--bg-surface-secondary);border:0.5px solid var(--separator);margin-bottom:12px;}',
-      '.rc-cal-ics-tab-btn{flex:1;padding:7px 8px;border-radius:8px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--label-secondary);cursor:pointer;transition:background-color 140ms ease,color 140ms ease;}',
-      '.rc-cal-ics-tab-btn.active{background:var(--bg-surface-elevated,var(--bg-surface));color:var(--label-primary);box-shadow:0 1px 4px rgba(0,0,0,0.08);}',
-      '.rc-ics-dropzone{border:1.5px dashed color-mix(in srgb,var(--accent-primary) 45%,var(--separator));border-radius:var(--radius-tile);padding:16px 12px;text-align:center;background:color-mix(in srgb,var(--accent-primary) 4%,var(--bg-surface-secondary));cursor:pointer;transition:border-color 150ms ease,background-color 150ms ease;}',
-      '.rc-ics-dropzone.is-dragover{border-color:var(--accent-primary);background:var(--accent-tint-bg);}',
-      '.rc-ics-preview-box{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:var(--radius-tile);background:var(--bg-surface-secondary);border:0.5px solid var(--separator);}',
+      '.rc-xlsx-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--bg-surface-secondary);border:0.5px solid var(--separator);margin-bottom:12px;}',
+      '.rc-xlsx-tab-btn{flex:1;padding:7px 8px;border-radius:8px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--label-secondary);cursor:pointer;transition:background-color 140ms ease,color 140ms ease;}',
+      '.rc-xlsx-tab-btn.active{background:var(--bg-surface-elevated,var(--bg-surface));color:var(--label-primary);box-shadow:0 1px 4px rgba(0,0,0,0.08);}',
+      '.rc-xlsx-step-card,.rc-cal-choice-btn{padding:12px 14px;border-radius:var(--radius-tile);background:var(--bg-surface-secondary);border:0.5px solid var(--separator);margin-bottom:10px;width:100%;text-align:left;}',
+      '.rc-cal-choice-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;margin-bottom:0;transition:background-color 140ms ease,border-color 140ms ease;}',
+      '.rc-cal-choice-btn:hover{background:var(--accent-tint-bg);border-color:color-mix(in srgb,var(--accent-primary) 40%,transparent);}',
+      '.rc-xlsx-dropzone{border:1.5px dashed var(--separator-strong);border-radius:16px;padding:24px 16px;text-align:center;background:color-mix(in srgb,var(--accent-primary) 4%,var(--bg-surface-secondary));cursor:pointer;transition:border-color 160ms ease,background-color 160ms ease,transform 160ms var(--spring-snappy);}',
+      '.rc-xlsx-dropzone.is-dragover{border-style:solid;border-color:#248A3D;background:color-mix(in srgb,#248A3D 10%,var(--bg-surface-secondary));transform:scale(1.01);}',
+      '.rc-xlsx-preview-wrap{margin-top:10px;padding:12px;border-radius:var(--radius-tile);background:var(--bg-surface-secondary);border:0.5px solid var(--separator);display:flex;flex-direction:column;gap:10px;}',
+      '.rc-xlsx-table-scroll{max-height:240px;overflow-y:auto;border-radius:10px;border:0.5px solid var(--separator);background:var(--bg-surface);}',
+      '.rc-xlsx-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;}',
+      '.rc-xlsx-table th,.rc-xlsx-table td{padding:7px 8px;text-align:left;border-bottom:0.5px solid var(--separator);vertical-align:top;}',
+      '.rc-xlsx-table th{position:sticky;top:0;background:var(--bg-surface-secondary);font-size:10.5px;font-weight:700;color:var(--label-secondary);z-index:2;}',
+      '.rc-cal-auto-lbl-mob{display:none;}',
       '.rc-tb-mobile-bar{display:none;}',
       '.rc-tb-backlog-add-row{display:grid;grid-template-columns:1fr 74px auto;gap:5px;margin-bottom:8px;}',
 
@@ -28783,7 +29616,9 @@ html.rc-auth-locked #auth-gate-overlay,
       '  .rc-timebox-block-actions,.rc-tb-block-actions{display:none;}',
       '  .rc-tb-mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}',
       '  .rc-tb-studio-grid > .rc-timebox-backlog,.rc-tb-studio-grid > .rc-tb-right-panel{display:none;}',
-      '  .rc-cal-add-btn,#rc-cal-ics-btn,#rc-cal-today-btn,.rc-cal-ics-tab-btn,.rc-ics-scope-btn,[data-open-tb-mobile],#rc-ics-confirm-import-btn,#rc-ics-copy-feed-btn,#rc-ics-rotate-feed-btn,[data-tb-quick-add],.rc-tb-template-btn{min-height:44px !important;}',
+      '  .rc-cal-add-btn,#rc-cal-auto-xlsx-btn,#rc-cal-today-btn,.rc-xlsx-tab-btn,#rc-xlsx-download-tpl-btn,#rc-xlsx-pick-file-btn,#rc-xlsx-commit-btn,[data-open-tb-mobile],[data-day-move-delta],[data-xlsx-batch-del],[data-tb-quick-add],.rc-tb-template-btn{min-height:44px !important;}',
+      '  .rc-cal-auto-lbl-desk,.rc-xlsx-col-src{display:none !important;}',
+      '  .rc-cal-auto-lbl-mob{display:inline !important;}',
       '  .rc-cal-add-btn{min-width:44px !important;}',
       '  .rc-timebox-resize{height:18px;}',
       '}'
@@ -28826,7 +29661,7 @@ html.rc-auth-locked #auth-gate-overlay,
     var def = MY_CALENDARS.filter(function (c) { return c.key === calKey; })[0];
     if (!def) return;
     if (!(_calState.activeCategories instanceof Set)) {
-      _calState.activeCategories = new Set(['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Timebox']);
+      _calState.activeCategories = new Set(['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Kebugaran', 'Kuliah', 'Timebox']);
     }
     var checked = isMyCalGroupChecked(def);
     def.stateKeys.forEach(function (k) {
@@ -29284,135 +30119,371 @@ html.rc-auth-locked #auth-gate-overlay,
   }
 
   /* --------------------------------------------------------------------------
-     RFC 5545 .ics Builder & Scoped Exporter
+     Auto-Scheduler (.xlsx) Batch Storage, Universal Move & Timebox Bridge
      -------------------------------------------------------------------------- */
-  function escapeICS(str) {
-    return String(str || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,')
-      .replace(/\r?\n/g, '\\n');
-  }
-
-  function foldICSLineCal(line) {
-    var str = String(line || '');
-    if (str.length <= 75) return str;
-    var parts = [str.slice(0, 75)];
-    var idx = 75;
-    while (idx < str.length) {
-      parts.push(' ' + str.slice(idx, idx + 74));
-      idx += 74;
+  function loadXlsxBatches() {
+    try {
+      if (typeof global.localStorage === 'undefined' || !global.localStorage) return [];
+      var raw = global.localStorage.getItem(XLSX_BATCHES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
     }
-    return parts.join('\r\n');
   }
 
-  function buildICSContent(items, calName) {
-    var evItems = [];
-    var tbItems = [];
-    (items || []).forEach(function (it) {
-      if (!it || (!it.date && !it.event_date && !it.block_date)) return;
-      var hasStart = typeof it.startMinute === 'number' || typeof it.startHour === 'number' || typeof it.startHour === 'string';
-      var isTb = !it.program && hasStart && it.is_all_day === undefined && !it.source;
-      if (isTb) tbItems.push(it);
-      else evItems.push(it);
+  function saveXlsxBatches(list) {
+    try {
+      if (typeof global.localStorage === 'undefined' || !global.localStorage) return;
+      global.localStorage.setItem(XLSX_BATCHES_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    } catch (err) {
+      if (err && err.name === 'QuotaExceededError') {
+        toast('Penyimpanan lokal penuh. Hapus batch lama di menu Kelola Batch.', 'warning');
+      }
+    }
+  }
+
+  function emitCalendarMutated(detail) {
+    try {
+      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        global.dispatchEvent(new CustomEvent('rc:calendar-mutated', { detail: detail || { at: Date.now() } }));
+      }
+    } catch (_) {}
+  }
+
+  function clampDuration30(mins) {
+    var n = Math.max(30, Math.min(480, Math.round((Number(mins) || 60) / 30) * 30));
+    return n;
+  }
+
+  function shiftIsoDate(iso, deltaDays) {
+    var p = parseISO(iso);
+    var dt = new Date(Date.UTC(p.y, p.m, p.d + deltaDays));
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+
+  function flashDroppedId(id) {
+    _justDroppedId = id;
+    setTimeout(function () {
+      if (_justDroppedId === id) _justDroppedId = null;
+    }, 700);
+  }
+
+  function recomputeXlsxSelections(preserveManual) {
+    var rows = _xlsxModalDraft.rows || [];
+    var sel = preserveManual ? Object.assign({}, _xlsxModalDraft.selectedIds) : {};
+    rows.forEach(function (r) {
+      if (r.status === 'ERROR') {
+        sel[r.uid] = false;
+      } else if (r.status === 'EXAMPLE') {
+        sel[r.uid] = !_xlsxModalDraft.skipExamples;
+      } else if (r.status === 'DUPLICATE') {
+        sel[r.uid] = !_xlsxModalDraft.skipDuplicates;
+      } else if (!preserveManual || sel[r.uid] === undefined) {
+        sel[r.uid] = true;
+      }
     });
-    if (global.RC_ICS && typeof global.RC_ICS.buildICS === 'function') {
-      return global.RC_ICS.buildICS(evItems, tbItems, calName || 'RESTU COMPASS (2027-2031)');
-    }
-    return 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n';
+    _xlsxModalDraft.selectedIds = sel;
   }
 
-  function getScopedICSItems(scope, storeState, catFilter) {
-    var allEvents = getAllCalendarEvents();
-    var allBlocks = Array.isArray(storeState.timeboxBlocks) ? storeState.timeboxBlocks : [];
-    var yr = _calState.year;
-    var m = _calState.month;
-    var sel = _calState.selectedDate;
-    var cats = Array.isArray(catFilter) && catFilter.length > 0 ? new Set(catFilter) : null;
-
-    function filterCat(arr) {
-      if (!cats) return arr;
-      return arr.filter(function (x) { return cats.has(x.category) || (x.category === 'Timeboxing' && cats.has('Timebox')); });
+  function commitAutoXlsxBatch(selectedRows, fileName, storeArg) {
+    var rows = Array.isArray(selectedRows) ? selectedRows : [];
+    if (rows.length === 0) {
+      toast('Pilih minimal 1 baris agenda valid untuk ditambahkan.', 'warning');
+      return null;
     }
 
-    if (scope === 'week') {
-      var wDates = new Set(getWeekDates(sel));
-      return filterCat(getFilteredCalendarEvents(storeState).filter(function (ev) { return wDates.has(ev.date); })
-        .concat(getVisibleTimeboxBlocks(storeState, true).filter(function (b) { return wDates.has(b.date); })));
+    var s = storeRef(storeArg || _lastRenderedStore);
+    var nowIso = new Date().toISOString();
+    var batchId = 'XLSX-' + nowIso.replace(/[-:T.Z]/g, '').slice(0, 14);
+    var shortId = batchId.slice(-6) + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+
+    var customList = loadCustomEvents();
+    var calDb = global.RC_CAL_DB || null;
+    var eventIds = [];
+    var timeboxIds = [];
+    var datesSeen = [];
+    var newCustomToSync = [];
+
+    rows.forEach(function (row) {
+      if (!row || !row.date || !row.title || row.status === 'ERROR') return;
+      var p = parseISO(row.date);
+      var cleanDate = toISO(p.y, p.m, p.d);
+      datesSeen.push(cleanDate);
+
+      if (row.kind === 'event' || row.kind === 'both') {
+        var evId = 'CAL-XLSX-' + shortId + '-' + row.rowNum;
+        var evObj = {
+          id: evId,
+          event_id: evId,
+          date: cleanDate,
+          event_date: cleanDate,
+          year: p.y,
+          month: p.m + 1,
+          day: p.d,
+          semester: getSemesterLabel(p.y, p.m).split(' • ')[0],
+          source: row.source || 'Restu Pribadi',
+          category: row.category || 'Lomba',
+          program: row.title,
+          title: row.title,
+          startTime: row.startTime || '',
+          start_minute: row.startMinute !== null && row.startMinute !== undefined ? row.startMinute : null,
+          is_all_day: row.startTime ? 0 : 1,
+          durationMinutes: Number(row.duration) || 60,
+          duration_minutes: Number(row.duration) || 60,
+          detail: row.detail || '',
+          description: row.detail || '',
+          deliverable: row.deliverable || '',
+          urgency: Number(row.priority) || 4,
+          impact: Number(row.priority) || 4,
+          tracks: ['TRACK_1', 'TRACK_2', 'TRACK_3', 'TRACK_4'],
+          isCritical: (Number(row.priority) || 4) >= 5,
+          auditNote: '',
+          isCustom: true,
+          movable: true,
+          origin: 'auto-xlsx',
+          origin_type: 'auto-xlsx',
+          batchId: batchId,
+          updatedAt: Date.now(),
+          createdAt: nowIso
+        };
+        customList.push(evObj);
+        newCustomToSync.push(evObj);
+        eventIds.push(evId);
+      }
+
+      if ((row.kind === 'timebox' || row.kind === 'both') && s && typeof s.addTimeboxBlock === 'function') {
+        var tbId = 'TB-XLSX-' + shortId + '-' + row.rowNum;
+        var tbNotes = [row.detail, row.deliverable ? ('Target Output: ' + row.deliverable) : ''].filter(Boolean).join('\n');
+        var createdTb = s.addTimeboxBlock({
+          id: tbId,
+          date: cleanDate,
+          startMinute: row.startMinute !== null && row.startMinute !== undefined ? row.startMinute : 540,
+          durationMinutes: clampDuration30(row.duration || 60),
+          title: row.title,
+          category: row.category || 'Timebox',
+          source: row.source || 'Restu Pribadi',
+          notes: tbNotes,
+          deliverable: row.deliverable || '',
+          priority: Number(row.priority) || 4,
+          completed: false,
+          origin: 'auto-xlsx',
+          batchId: batchId,
+          updatedAt: Date.now()
+        });
+        if (createdTb && calDb && typeof calDb.onTimeboxAdded === 'function') {
+          calDb.onTimeboxAdded(createdTb);
+        }
+        timeboxIds.push(tbId);
+      }
+    });
+
+    if (newCustomToSync.length > 0) {
+      saveCustomEvents(customList);
+      if (calDb && typeof calDb.upsertCustomEvent === 'function') {
+        newCustomToSync.forEach(function (evItem) {
+          calDb.upsertCustomEvent(evItem);
+        });
+      }
     }
-    if (scope === 'month') {
-      var evM = getFilteredCalendarEvents(storeState).filter(function (ev) {
-        var p = parseISO(ev.date);
-        return p.y === yr && p.m === m;
-      });
-      var tbM = getVisibleTimeboxBlocks(storeState, true).filter(function (b) {
-        var p = parseISO(b.date);
-        return p.y === yr && p.m === m;
-      });
-      return filterCat(evM.concat(tbM));
+
+    datesSeen.sort();
+    var batches = loadXlsxBatches();
+    batches.unshift({
+      batchId: batchId,
+      fileName: fileName || 'Template_Agenda.xlsx',
+      importedAt: nowIso,
+      eventIds: eventIds,
+      timeboxIds: timeboxIds,
+      firstDate: datesSeen[0] || _calState.selectedDate,
+      lastDate: datesSeen[datesSeen.length - 1] || _calState.selectedDate
+    });
+    saveXlsxBatches(batches);
+
+    emitCalendarMutated({ action: 'batch_commit', batchId: batchId, count: eventIds.length + timeboxIds.length, updatedAt: Date.now() });
+
+    if (datesSeen[0]) {
+      var fp = parseISO(datesSeen[0]);
+      if (fp.y !== _calState.year || fp.m !== _calState.month) {
+        setSelectedDate(datesSeen[0]);
+      } else {
+        setSelectedDate(datesSeen[0]);
+      }
     }
-    if (scope === 'year') {
-      var evY = getFilteredCalendarEvents(storeState).filter(function (ev) {
-        return parseISO(ev.date).y === yr;
-      });
-      var tbY = getVisibleTimeboxBlocks(storeState, true).filter(function (b) {
-        return parseISO(b.date).y === yr;
-      });
-      return filterCat(evY.concat(tbY));
-    }
-    if (scope === 'timebox_today') {
-      return filterCat(allBlocks.filter(function (b) { return b.date === sel; }));
-    }
-    if (scope === 'all') {
-      return filterCat(allEvents.concat(allBlocks));
-    }
-    return filterCat(getFilteredCalendarEvents(storeState).concat(getVisibleTimeboxBlocks(storeState, true)));
+
+    if (ui().renderSidebar) ui().renderSidebar();
+    if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+
+    toast(
+      'Otomatisasi berhasil: ' + eventIds.length + ' Agenda & ' + timeboxIds.length + ' Blok Timebox ditambahkan. Seret agenda di kalender untuk memindahkan tanggal atau jam.',
+      'success'
+    );
+    return { batchId: batchId, eventCount: eventIds.length, timeboxCount: timeboxIds.length, firstDate: datesSeen[0] };
   }
 
-  function exportCalendarICS(scopeOrStore, maybeStore, catFilter) {
-    var scope = 'all';
-    var stOverride = null;
-    if (typeof scopeOrStore === 'string') {
-      scope = scopeOrStore;
-      stOverride = maybeStore || null;
-    } else if (scopeOrStore && typeof scopeOrStore === 'object') {
-      stOverride = scopeOrStore;
-    }
-    var st = stOverride && stOverride.timeboxBlocks ? stOverride : getStoreState(stOverride || _lastRenderedStore);
-    var items = getScopedICSItems(scope, st, catFilter);
+  function deleteAutoXlsxBatch(batchId, storeArg) {
+    if (!batchId) return 0;
+    var s = storeRef(storeArg || _lastRenderedStore);
+    var calDb = global.RC_CAL_DB || null;
 
-    if (items.length === 0) {
-      toast('Tidak ada agenda atau blok pada cakupan tersebut', 'warning');
-      return '';
-    }
-
-    var content = buildICSContent(items);
-    var wkDate = _calState.selectedDate || '2027-01-06';
-    var filenameMap = {
-      week: 'Restu_Calendar_Week_' + wkDate + '.ics',
-      month: 'Restu_Calendar_' + _calState.year + '-' + pad2(_calState.month + 1) + '.ics',
-      year: 'Restu_Career_Path_' + _calState.year + '.ics',
-      timebox_today: 'Restu_Timebox_' + _calState.selectedDate + '.ics',
-      all: 'Restu_Career_Path_Full_2027_2031.ics'
-    };
-    var filename = filenameMap[scope] || 'Restu_Career_Path_2027_2031.ics';
-
-    if (typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
-      var blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      if (typeof a.click === 'function') a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    } else if (ui().downloadICS) {
-      ui().downloadICS(items);
+    var curEvents = loadCustomEvents();
+    var removedEvIds = [];
+    var keptEvents = curEvents.filter(function (ev) {
+      if (ev && ev.batchId === batchId) {
+        removedEvIds.push(ev.id);
+        return false;
+      }
+      return true;
+    });
+    saveCustomEvents(keptEvents);
+    if (calDb && typeof calDb.deleteCustomEvent === 'function') {
+      removedEvIds.forEach(function (eid) { calDb.deleteCustomEvent(eid); });
     }
 
-    toast('File .ics berhasil dibuat (' + items.length + ' item)', 'info');
-    return content;
+    var removedTbCount = 0;
+    var stNow = getStoreState(s);
+    var tbToRemove = (stNow.timeboxBlocks || []).filter(function (b) { return b && b.batchId === batchId; });
+    if (s && typeof s.deleteTimeboxBlock === 'function') {
+      tbToRemove.forEach(function (b) {
+        s.deleteTimeboxBlock(b.id);
+        if (calDb && typeof calDb.onTimeboxDeleted === 'function') calDb.onTimeboxDeleted(b.id);
+        removedTbCount++;
+      });
+    }
+
+    var nextBatches = loadXlsxBatches().filter(function (bt) { return bt && bt.batchId !== batchId; });
+    saveXlsxBatches(nextBatches);
+
+    emitCalendarMutated({ action: 'batch_delete', batchId: batchId, count: removedEvIds.length + removedTbCount, updatedAt: Date.now() });
+    if (ui().renderSidebar) ui().renderSidebar();
+    if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+    toast('Batch dihapus (' + removedEvIds.length + ' Agenda, ' + removedTbCount + ' Timebox)', 'info');
+    return removedEvIds.length + removedTbCount;
+  }
+
+  function moveCustomEventWithUndo(evId, targetDate, targetTimeOpt) {
+    if (!evId || !targetDate) return null;
+    if (global.RC_CAL_DB && typeof global.RC_CAL_DB.isValidIsoDate === 'function' && !global.RC_CAL_DB.isValidIsoDate(String(targetDate).slice(0, 10))) {
+      toast('Tanggal tidak valid (cek kalender kabisat YYYY-MM-DD)', 'warning');
+      return null;
+    }
+    var list = loadCustomEvents();
+    var prevSnap = null;
+    var updatedEv = null;
+    var p = parseISO(targetDate);
+    var cleanIso = toISO(p.y, p.m, p.d);
+
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === evId) {
+        prevSnap = Object.assign({}, list[i]);
+        list[i].date = cleanIso;
+        list[i].event_date = cleanIso;
+        list[i].year = p.y;
+        list[i].month = p.m + 1;
+        list[i].day = p.d;
+        list[i].semester = getSemesterLabel(p.y, p.m).split(' • ')[0];
+        if (targetTimeOpt !== undefined) {
+          var cleanHm = String(targetTimeOpt || '').trim();
+          if (/^\d{1,2}:\d{2}$/.test(cleanHm)) {
+            list[i].startTime = cleanHm.length === 4 ? ('0' + cleanHm) : cleanHm;
+            list[i].start_minute = hhmmToMinutes(list[i].startTime);
+            list[i].is_all_day = 0;
+          } else if (cleanHm === '') {
+            list[i].startTime = '';
+            list[i].start_minute = null;
+            list[i].is_all_day = 1;
+          }
+        }
+        list[i].updatedAt = Date.now();
+        updatedEv = list[i];
+        break;
+      }
+    }
+    if (!updatedEv) return null;
+
+    saveCustomEvents(list);
+    if (global.RC_CAL_DB && typeof global.RC_CAL_DB.upsertCustomEvent === 'function') {
+      global.RC_CAL_DB.upsertCustomEvent(updatedEv);
+    }
+    flashDroppedId(evId);
+    setSelectedDate(cleanIso);
+    emitCalendarMutated({ action: 'move_event', id: evId, date: cleanIso, updatedAt: Date.now() });
+    if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+
+    if (global.RC_CAL_DB && typeof global.RC_CAL_DB.showUndoToast === 'function' && prevSnap) {
+      global.RC_CAL_DB.showUndoToast('Agenda dipindah ke ' + formatDateShortID(cleanIso), function () {
+        var curL = loadCustomEvents().map(function (x) { return x && x.id === evId ? prevSnap : x; });
+        saveCustomEvents(curL);
+        if (global.RC_CAL_DB && typeof global.RC_CAL_DB.upsertCustomEvent === 'function') {
+          global.RC_CAL_DB.upsertCustomEvent(prevSnap);
+        }
+        setSelectedDate(prevSnap.date);
+        emitCalendarMutated({ action: 'undo_move_event', id: evId, date: prevSnap.date, updatedAt: Date.now() });
+        if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+        toast('Pemindahan agenda dibatalkan', 'info');
+      });
+    } else {
+      toast('Agenda dipindah ke ' + formatDateShortID(cleanIso));
+    }
+    return updatedEv;
+  }
+
+  function convertEventToTimebox(evId, storeArg) {
+    var s = storeRef(storeArg || _lastRenderedStore);
+    if (!s || typeof s.addTimeboxBlock !== 'function') return null;
+    var evObj = getAllCalendarEvents().filter(function (e) { return e && e.id === evId; })[0];
+    if (!evObj) return null;
+    var dayBlocks = getBlocksForDate(getStoreState(s), evObj.date);
+    var dur = clampDuration30(evObj.durationMinutes || evObj.duration_minutes || 60);
+    var startM = (evObj.startTime && /^\d{1,2}:\d{2}/.test(evObj.startTime))
+      ? hhmmToMinutes(evObj.startTime)
+      : (evObj.start_minute != null ? Number(evObj.start_minute) : findFirstFreeSlot(dayBlocks, dur));
+
+    var created = s.addTimeboxBlock({
+      date: evObj.date,
+      startMinute: startM,
+      durationMinutes: dur,
+      title: evObj.title,
+      category: evObj.category || 'Timebox',
+      source: evObj.source || 'Restu Pribadi',
+      notes: [evObj.detail, evObj.deliverable ? ('Target Output: ' + evObj.deliverable) : ''].filter(Boolean).join('\n'),
+      linkedEventId: evObj.id,
+      batchId: evObj.batchId || '',
+      origin: evObj.origin || 'converted',
+      completed: false,
+      updatedAt: Date.now()
+    });
+    if (created && global.RC_CAL_DB && typeof global.RC_CAL_DB.onTimeboxAdded === 'function') {
+      global.RC_CAL_DB.onTimeboxAdded(created);
+    }
+    setSelectedDate(evObj.date);
+    _calState.mode = 'timebox';
+    emitCalendarMutated({ action: 'convert_to_timebox', id: created ? created.id : '', updatedAt: Date.now() });
+    if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+    toast('Blok Timebox dibuat pada ' + minutesToHHMM(startM) + ' (' + formatDateShortID(evObj.date) + ')');
+    return created;
+  }
+
+  function deleteCustomEventWithUndo(evId) {
+    if (!evId) return;
+    var existing = loadCustomEvents().filter(function (e) { return e && e.id === evId; })[0];
+    if (!existing) return;
+    deleteCustomEvent(evId);
+    emitCalendarMutated({ action: 'delete_event', id: evId, updatedAt: Date.now() });
+    if (ui().renderSidebar) ui().renderSidebar();
+    if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+
+    if (global.RC_CAL_DB && typeof global.RC_CAL_DB.showUndoToast === 'function') {
+      global.RC_CAL_DB.showUndoToast('Agenda "' + existing.title + '" dihapus', function () {
+        addCustomEvent(existing);
+        emitCalendarMutated({ action: 'undo_delete_event', id: evId, updatedAt: Date.now() });
+        if (ui().renderSidebar) ui().renderSidebar();
+        if (_lastRenderedRoot) renderCalendarView(_lastRenderedRoot, _lastRenderedStore);
+        toast('Agenda dipulihkan', 'info');
+      });
+    } else {
+      toast('Agenda dihapus', 'info');
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -29636,13 +30707,13 @@ html.rc-auth-locked #auth-gate-overlay,
       '  </div>',
       '  <div class="rc-cal-bar-right">',
       '    <button type="button" class="rc-cal-add-btn" id="rc-cal-add-btn" title="Tambah Agenda atau Blok Timebox" aria-label="Tambah Agenda atau Timebox">' + (ic.plus || '+') + '</button>',
-      '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-cal-ics-btn" title="Export / Import .ics & Live Feed">' + (ic.download || '') + '<span>.ics</span></button>',
+      '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-cal-auto-xlsx-btn" title="Add Calendar Automatic via Template Excel (.xlsx)">' + (ic.spreadsheet || '') + '<span class="rc-cal-auto-lbl-desk">Add Calendar Auto</span><span class="rc-cal-auto-lbl-mob">Auto .xlsx</span></button>',
       '  </div>',
       '</header>',
       '<div class="rc-cal-subbar">',
       '  <div class="apple-search-wrap" style="min-width:210px;max-width:420px;flex:1;">',
       '    <span class="rc-search-icon">' + (ic.search || '') + '</span>',
-      '    <input type="text" id="rc-cal-search-input" class="apple-input" style="min-height:32px;font-size:12.5px;" placeholder="Cari 157 agenda karier…" value="' + esc(_calState.searchQuery) + '" />',
+      '    <input type="text" id="rc-cal-search-input" class="apple-input" style="min-height:32px;font-size:12.5px;" placeholder="Cari agenda karier &amp; jadwal otomatis..." value="' + esc(_calState.searchQuery) + '" />',
       (_calState.searchQuery ? '<button type="button" class="rc-search-clear" id="rc-cal-search-clear" aria-label="Hapus pencarian">&times;</button>' : ''),
       '  </div>',
       '</div>'
@@ -29877,18 +30948,22 @@ html.rc-auth-locked #auth-gate-overlay,
         if (entry.kind === 'event') {
           var ev = entry.ev;
           var cm = catMeta(ev.category);
+          var isDragEv = Boolean(ev.isCustom || ev.movable);
+          var dropCls = _justDroppedId === ev.id ? ' is-just-dropped' : '';
           return (
-            '<button type="button" class="rc-cal-event-pill ' + cm.cls + '" ' +
-            (ev.isCustom ? 'draggable="true" data-drag-custom-ev="' + esc(ev.id) + '" ' : '') +
-            'data-inspect-cal="' + esc(ev.id) + '" title="' + esc(ev.title + (ev.deliverable ? ' · ' + ev.deliverable : '')) + '">' +
+            '<button type="button" class="rc-cal-event-pill ' + cm.cls + dropCls + '" ' +
+            (isDragEv ? 'draggable="true" data-drag-custom-ev="' + esc(ev.id) + '" ' : '') +
+            'data-inspect-cal="' + esc(ev.id) + '" title="' + esc((ev.startTime ? ev.startTime + ' · ' : '') + ev.title + (ev.deliverable ? ' · ' + ev.deliverable : '')) + '">' +
             (ev.isCritical ? '<span class="rc-cal-crit-mark" title="Kritis">★</span>' : '') +
+            (ev.startTime ? '<span class="tabular-nums" style="font-size:9.5px;font-weight:700;opacity:0.85;">' + esc(ev.startTime) + '</span>' : '') +
             '<span style="overflow:hidden;text-overflow:ellipsis;">' + esc(ev.title) + '</span>' +
             '</button>'
           );
         }
         var tb = entry.tb;
+        var dropTbCls = _justDroppedId === tb.id ? ' is-just-dropped' : '';
         return (
-          '<button type="button" class="rc-cal-event-pill cat-timebox" draggable="true" data-drag-tb-month="' + esc(tb.id) + '" data-open-tb-date="' + iso + '" title="' + esc(minutesToHHMM(tb.startMinute) + ' · ' + tb.title) + '">' +
+          '<button type="button" class="rc-cal-event-pill cat-timebox' + dropTbCls + '" draggable="true" data-drag-tb-month="' + esc(tb.id) + '" data-open-tb-date="' + iso + '" title="' + esc(minutesToHHMM(tb.startMinute) + ' · ' + tb.title) + '">' +
           '<span class="tabular-nums" style="font-size:10px;font-weight:700;color:var(--accent-primary);">' + minutesToHHMM(tb.startMinute) + '</span>' +
           '<span style="overflow:hidden;text-overflow:ellipsis;">' + esc(tb.title) + '</span>' +
           '</button>'
@@ -30024,14 +31099,19 @@ html.rc-auth-locked #auth-gate-overlay,
         ? '<span style="font-size:10.5px;color:var(--label-tertiary);padding:2px;">-</span>'
         : evs.map(function (ev) {
           var cm = catMeta(ev.category);
+          var isDragW = Boolean(ev.isCustom || ev.movable);
+          var dropClsW = _justDroppedId === ev.id ? ' is-just-dropped' : '';
           return (
-            '<button type="button" class="rc-cal-event-pill ' + cm.cls + '" data-inspect-cal="' + esc(ev.id) + '">' +
+            '<button type="button" class="rc-cal-event-pill ' + cm.cls + dropClsW + '" ' +
+            (isDragW ? 'draggable="true" data-drag-custom-ev="' + esc(ev.id) + '" ' : '') +
+            'data-inspect-cal="' + esc(ev.id) + '">' +
             (ev.isCritical ? '<span class="rc-cal-crit-mark">★</span>' : '') +
+            (ev.startTime ? '<span class="tabular-nums" style="font-size:9.5px;font-weight:700;opacity:0.85;">' + esc(ev.startTime) + '</span>' : '') +
             '<span style="overflow:hidden;text-overflow:ellipsis;">' + esc(ev.title) + '</span>' +
             '</button>'
           );
         }).join('');
-      allDayRow.push('<div class="rc-cal-week-allday">' + pills + '</div>');
+      allDayRow.push('<div class="rc-cal-week-allday" data-week-allday-date="' + iso + '">' + pills + '</div>');
     });
 
     var gutterHtml = '<div style="border-right:0.5px solid var(--separator);background:var(--bg-surface-secondary);">';
@@ -30059,8 +31139,9 @@ html.rc-auth-locked #auth-gate-overlay,
         var leftExpr = colInfo.totalCols === 1 ? '3px' : ((colInfo.col / colInfo.totalCols) * 100).toFixed(1) + '%';
         var widthExpr = colInfo.totalCols === 1 ? 'calc(100% - 6px)' : 'calc(' + ((1 / colInfo.totalCols) * 100).toFixed(1) + '% - 4px)';
 
+        var dropWkTb = _justDroppedId === b.id ? ' is-just-dropped' : '';
         return (
-          '<button type="button" class="rc-cal-week-tb ' + cm.cls + (b.completed ? ' is-completed' : '') + '" data-open-tb-date="' + iso + '" style="top:' + topPx + 'px;height:' + hPx + 'px;left:' + leftExpr + ';width:' + widthExpr + ';text-align:left;" title="' + esc(minutesToHHMM(b.startMinute) + ' · ' + b.title) + '">' +
+          '<button type="button" class="rc-cal-week-tb ' + cm.cls + (b.completed ? ' is-completed' : '') + dropWkTb + '" draggable="true" data-drag-week-tb="' + esc(b.id) + '" data-open-tb-date="' + iso + '" style="top:' + topPx + 'px;height:' + hPx + 'px;left:' + leftExpr + ';width:' + widthExpr + ';text-align:left;" title="' + esc(minutesToHHMM(b.startMinute) + ' · ' + b.title) + '">' +
           '  <div class="tabular-nums" style="font-size:9.5px;font-weight:700;color:var(--label-secondary);">' + minutesToHHMM(b.startMinute) + ' (' + bDur + 'm)</div>' +
           '  <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(b.title) + '</div>' +
           '</button>'
@@ -30233,19 +31314,22 @@ html.rc-auth-locked #auth-gate-overlay,
           '  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">' +
           '    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' +
           '      <span class="apple-pill ' + cm.pill + '">' + esc(cm.label) + '</span>' +
+          (ev.origin === 'auto-xlsx' ? '<span class="apple-pill pill-green">Auto .xlsx</span>' : '') +
+          (ev.startTime ? '<span class="apple-pill tabular-nums">' + esc(ev.startTime) + ' WIB</span>' : '') +
           (ev.source ? '<span class="apple-pill">' + esc(ev.source) + '</span>' : '') +
           (ev.isCritical ? '<span class="apple-pill pill-red">★ Kritis</span>' : '') +
           '    </div>' +
           '    <span class="type-footnote tabular-nums" style="color:var(--label-secondary);">Urgensi ' + (ev.urgency || '-') + '/5 · Impact ' + (ev.impact || '-') + '/5</span>' +
           '  </div>' +
           '  <h3 class="type-headline" style="margin:0;">' + esc(ev.title) + '</h3>' +
-          (ev.detail ? '<p class="type-subheadline" style="margin:0;color:var(--label-secondary);font-weight:400;">' + esc(ev.detail) + '</p>' : '') +
-          (ev.deliverable ? '<div style="font-size:12px;"><strong>Deliverable:</strong> ' + esc(ev.deliverable) + '</div>' : '') +
+          (ev.detail ? '<p class="type-subheadline" style="margin:0;color:var(--label-secondary);font-weight:400;white-space:pre-line;">' + esc(ev.detail) + '</p>' : '') +
+          (ev.deliverable ? '<div style="font-size:12px;"><strong>Target Output:</strong> ' + esc(ev.deliverable) + '</div>' : '') +
           ((ev.auditNote || ev.strategy) ? '<div style="padding:8px 10px;border-radius:8px;background:var(--accent-tint-bg);font-size:12px;color:var(--label-primary);"><strong style="color:var(--accent-primary);">Audit / Strategi:</strong> ' + esc(ev.auditNote || ev.strategy) + '</div>' : '') +
           '  <div style="display:flex;flex-wrap:wrap;gap:5px;">' + trackBadges(ev.tracks) + '</div>' +
           '  <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:2px;">' +
           '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" data-day-add-tb="' + esc(ev.id) + '">' + (ic.plus || '+') + '<span>+ Jadwalkan ke Timebox</span></button>' +
-          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-inspect-cal="' + esc(ev.id) + '">Inspector</button>' +
+          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-inspect-cal="' + esc(ev.id) + '">Pindah / Detail</button>' +
+          ((ev.isCustom || ev.movable) ? '<button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-day-move-delta="-1" data-ev-id="' + esc(ev.id) + '">-1H</button><button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-day-move-delta="1" data-ev-id="' + esc(ev.id) + '">+1H</button>' : '') +
           (ev.linkedEntity ? '<button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-inspect-linked="' + esc(ev.linkedEntity.type) + ':' + esc(ev.linkedEntity.id) + '">Buka di Database</button>' : '') +
           (hasUrl ? '<a href="' + esc(ev.url) + '" target="_blank" rel="noopener noreferrer" class="apple-btn apple-btn-ghost apple-btn-sm">Portal ' + (ic.externalLink || '') + '</a>' : '') +
           '  </div>' +
@@ -30807,156 +31891,147 @@ html.rc-auth-locked #auth-gate-overlay,
   }
 
   /* --------------------------------------------------------------------------
-     Apple Sheet Modals (+ Add Event/Timebox, Export .ics Scope, Audit Tab 9, More Popover, Mobile Calendars Sheet)
+     Apple Sheet Modals (+ Add Event/Timebox, Auto Calendar .xlsx, Audit Tab 9, More Popover, Mobile Calendars Sheet)
      -------------------------------------------------------------------------- */
   function renderActiveModalHtml(allEvents, filteredEvents, storeState) {
     var modal = _calState.activeModal;
     if (!modal) return '';
     var ic = icons();
 
-    if (modal.type === 'ics') {
-      var tab = modal.tab || _icsModalDraft.tab || 'export';
-      _icsModalDraft.tab = tab;
-      var expCats = _icsModalDraft.exportCats || [];
-      var wItems = getScopedICSItems('week', storeState, expCats);
-      var mItems = getScopedICSItems('month', storeState, expCats);
-      var yItems = getScopedICSItems('year', storeState, expCats);
-      var allItems = getScopedICSItems('all', storeState, expCats);
-      var tbItems = getScopedICSItems('timebox_today', storeState, expCats);
+    if (modal.type === 'auto-xlsx') {
+      var tab = modal.tab || _xlsxModalDraft.tab || 'upload';
+      _xlsxModalDraft.tab = tab;
+      var batches = loadXlsxBatches();
 
       var tabBarHtml = [
-        '<div class="rc-ics-tabs" role="tablist">',
-        '  <button type="button" class="rc-cal-ics-tab-btn' + (tab === 'export' ? ' active' : '') + '" data-ics-tab="export">Export .ics</button>',
-        '  <button type="button" class="rc-cal-ics-tab-btn' + (tab === 'import' ? ' active' : '') + '" data-ics-tab="import">Import .ics</button>',
-        '  <button type="button" class="rc-cal-ics-tab-btn' + (tab === 'feed' ? ' active' : '') + '" data-ics-tab="feed">Live WebCal</button>',
+        '<div class="rc-xlsx-tabs" role="tablist">',
+        '  <button type="button" class="rc-xlsx-tab-btn' + (tab === 'upload' ? ' active' : '') + '" data-xlsx-tab="upload">Unggah Template (.xlsx)</button>',
+        '  <button type="button" class="rc-xlsx-tab-btn' + (tab === 'batches' ? ' active' : '') + '" data-xlsx-tab="batches">Riwayat Batch (' + batches.length + ')</button>',
         '</div>'
       ].join('');
 
-      var tabBodyHtml = '';
-      if (tab === 'export') {
-        var catChips = ['Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Skripsi', 'Timebox'].map(function (c) {
-          var isOn = expCats.indexOf(c) !== -1;
-          return '<button type="button" class="rc-filter-chip' + (isOn ? ' active' : '') + '" style="height:26px;padding:0 9px;font-size:11px;" data-ics-cat-toggle="' + esc(c) + '">' + esc(c) + '</button>';
-        }).join('');
-        tabBodyHtml = [
-          '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">',
-          '  <button type="button" class="rc-filter-chip' + (expCats.length === 0 ? ' active' : '') + '" style="height:26px;padding:0 9px;font-size:11px;" data-ics-cat-toggle="ALL">Semua Kategori</button>',
-          catChips,
-          '</div>',
-          '<div style="display:flex;flex-direction:column;gap:8px;">',
-          '  <button type="button" class="rc-ics-scope-btn" data-ics-scope="timebox_today">',
-          '    <div><strong>Timebox Hari Ini (' + formatDateShortID(_calState.selectedDate) + ')</strong><div class="type-footnote" style="color:var(--label-secondary);">Blok fokus berjam WIB + alarm 15 mnt</div></div>',
-          '    <span class="apple-pill pill-orange tabular-nums">' + tbItems.length + ' blok</span>',
-          '  </button>',
-          '  <button type="button" class="rc-ics-scope-btn" data-ics-scope="week">',
-          '    <div><strong>Minggu Aktif</strong><div class="type-footnote" style="color:var(--label-secondary);">Agenda + Timebox 7 hari berjalan</div></div>',
-          '    <span class="apple-pill pill-blue tabular-nums">' + wItems.length + ' item</span>',
-          '  </button>',
-          '  <button type="button" class="rc-ics-scope-btn" data-ics-scope="month">',
-          '    <div><strong>Bulan Aktif (' + MONTHS_FULL[_calState.month] + ' ' + _calState.year + ')</strong><div class="type-footnote" style="color:var(--label-secondary);">Agenda &amp; Timebox pada bulan ini</div></div>',
-          '    <span class="apple-pill pill-green tabular-nums">' + mItems.length + ' item</span>',
-          '  </button>',
-          '  <button type="button" class="rc-ics-scope-btn" data-ics-scope="year">',
-          '    <div><strong>Tahun Aktif (' + _calState.year + ')</strong><div class="type-footnote" style="color:var(--label-secondary);">Seluruh milestone &amp; blok tahun ' + _calState.year + '</div></div>',
-          '    <span class="apple-pill pill-blue tabular-nums">' + yItems.length + ' item</span>',
-          '  </button>',
-          '  <button type="button" class="rc-ics-scope-btn" data-ics-scope="all">',
-          '    <div><strong>Seluruh Agenda + Custom (' + allItems.length + ')</strong><div class="type-footnote" style="color:var(--label-secondary);">Horizon penuh 2027-2031 untuk Apple Calendar</div></div>',
-          '    <span class="apple-pill pill-indigo tabular-nums">' + allItems.length + ' item</span>',
-          '  </button>',
-          '</div>'
-        ].join('\n');
-      } else if (tab === 'import') {
-        var aud = _icsModalDraft.auditResult;
-        var previewHtml = '';
-        if (aud && aud.events) {
-          var canTbCount = aud.events.filter(function (e) { return e.canBeTimebox; }).length;
-          var conflictList = aud.events.filter(function (e) { return e.conflicts && e.conflicts.length > 0; }).slice(0, 4).map(function (e) {
-            return '<li><strong>' + esc(e.event_date) + '</strong>: ' + esc(e.title) + ' (bentrok dengan ' + esc(e.conflicts[0].title) + ')</li>';
+      var bodyHtml = '';
+      if (tab === 'upload') {
+        var rows = _xlsxModalDraft.rows || [];
+        var selectedRows = rows.filter(function (r) { return Boolean(_xlsxModalDraft.selectedIds[r.uid]) && r.status !== 'ERROR'; });
+        var cntAgenda = selectedRows.filter(function (r) { return r.kind === 'event' || r.kind === 'both'; }).length;
+        var cntTb = selectedRows.filter(function (r) { return r.kind === 'timebox' || r.kind === 'both'; }).length;
+        var cntDup = rows.filter(function (r) { return r.status === 'DUPLICATE'; }).length;
+        var cntErr = rows.filter(function (r) { return r.status === 'ERROR'; }).length;
+
+        var errBanner = _xlsxModalDraft.parseError
+          ? '<div class="rc-audit-banner rc-audit-warn" id="rc-xlsx-parse-error" style="margin-top:10px;border-color:color-mix(in srgb,var(--apple-red) 45%,transparent);background:color-mix(in srgb,var(--apple-red) 10%,transparent);color:var(--apple-red);"><strong>Gagal Membaca Template:</strong> ' + esc(_xlsxModalDraft.parseError) + '</div>'
+          : '';
+
+        var previewPanel = '';
+        if (rows.length > 0) {
+          var tableRowsHtml = rows.map(function (r) {
+            var isChecked = Boolean(_xlsxModalDraft.selectedIds[r.uid]);
+            var disabledAttr = r.status === 'ERROR' ? ' disabled' : '';
+            var stPillCls = r.status === 'ERROR' ? 'pill-red' : (r.status === 'CONFLICT_INFO' ? 'pill-orange' : (r.status === 'DUPLICATE' || r.status === 'EXAMPLE' ? '' : 'pill-green'));
+            var stTxt = r.status === 'ERROR' ? 'Error' : (r.status === 'CONFLICT_INFO' ? 'Info Tanggal' : (r.status === 'DUPLICATE' ? 'Duplikat' : (r.status === 'EXAMPLE' ? 'Contoh' : 'Siap')));
+            var kindLbl = r.kind === 'both' ? 'Keduanya' : (r.kind === 'timebox' ? 'Timebox' : 'Agenda');
+            var cm = catMeta(r.category);
+            return (
+              '<tr data-xlsx-row="' + esc(r.uid) + '">' +
+              '  <td><input type="checkbox" data-xlsx-row-check="' + esc(r.uid) + '"' + (isChecked ? ' checked' : '') + disabledAttr + ' aria-label="Pilih ' + esc(r.title) + '" /></td>' +
+              '  <td class="tabular-nums" style="white-space:nowrap;">' + esc(r.date || '-') + (r.startTime ? '<div style="font-size:10.5px;color:var(--label-secondary);">' + esc(r.startTime) + ' (' + r.duration + 'm)</div>' : '') + '</td>' +
+              '  <td style="min-width:140px;"><div style="font-weight:600;color:var(--label-primary);">' + esc(r.title || '(Tanpa Judul)') + '</div><div style="font-size:10.5px;color:var(--label-secondary);">' + esc(kindLbl) + ' · <span style="color:' + cm.color + ';font-weight:600;">' + esc(r.category) + '</span>' + (r.noteMsg ? ' · ' + esc(r.noteMsg) : '') + '</div></td>' +
+              '  <td class="rc-xlsx-col-src" style="font-size:11px;color:var(--label-secondary);">' + esc(r.source) + '</td>' +
+              '  <td style="white-space:nowrap;"><span class="apple-pill ' + stPillCls + '" style="font-size:10.5px;padding:1px 7px;">' + esc(stTxt) + '</span></td>' +
+              '</tr>'
+            );
           }).join('');
-          previewHtml = [
-            '<div class="rc-ics-preview-box" id="rc-ics-preview-box">',
-            '  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">',
-            '    <strong>Preview: ' + aud.totalCount + ' event valid</strong>',
-            '    <span style="display:inline-flex;gap:6px;">',
-            '      <span class="apple-pill pill-orange tabular-nums" style="font-size:10.5px;">' + aud.duplicateCount + ' duplikat UID</span>',
-            '      <span class="apple-pill ' + (aud.conflictCount > 0 ? 'pill-red' : 'pill-green') + ' tabular-nums" style="font-size:10.5px;">' + aud.conflictCount + ' bentrok tanggal</span>',
-            '    </span>',
+
+          previewPanel = [
+            '<div class="rc-xlsx-preview-wrap" id="rc-xlsx-preview-panel">',
+            '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">',
+            '    <strong style="font-size:13px;">LANGKAH 3: PREVIEW (' + esc(_xlsxModalDraft.fileName) + ')</strong>',
+            '    <div style="display:flex;flex-wrap:wrap;gap:5px;">',
+            '      <span class="apple-pill pill-green tabular-nums" id="rc-xlsx-cnt-ready">' + selectedRows.length + ' Siap Masuk</span>',
+            '      <span class="apple-pill pill-blue tabular-nums">' + cntAgenda + ' Agenda</span>',
+            '      <span class="apple-pill pill-indigo tabular-nums">' + cntTb + ' Timebox</span>',
+            '      <span class="apple-pill pill-orange tabular-nums">' + cntDup + ' Duplikat</span>',
+            '      <span class="apple-pill ' + (cntErr > 0 ? 'pill-red' : '') + ' tabular-nums">' + cntErr + ' Error</span>',
+            '    </div>',
             '  </div>',
-            (aud.conflictCount > 0 ? '<div style="font-size:11.5px;color:var(--apple-red);background:color-mix(in srgb,var(--apple-red) 9%,transparent);padding:7px 9px;border-radius:8px;"><strong>Peringatan Bentrok Harian:</strong><ul style="margin:4px 0 0 16px;padding:0;">' + conflictList + '</ul></div>' : ''),
-            '  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">',
-            '    <div><label class="type-footnote" style="display:block;color:var(--label-secondary);">Duplikat UID</label><select id="rc-ics-dup-mode" class="apple-select" style="min-height:32px;font-size:12px;"><option value="skip"' + (_icsModalDraft.dupMode === 'skip' ? ' selected' : '') + '>Lewati Duplikat</option><option value="update"' + (_icsModalDraft.dupMode === 'update' ? ' selected' : '') + '>Perbarui Data</option></select></div>',
-            '    <div><label class="type-footnote" style="display:block;color:var(--label-secondary);">Tujuan Simpan</label><select id="rc-ics-target" class="apple-select" style="min-height:32px;font-size:12px;"><option value="calendar"' + (_icsModalDraft.target === 'calendar' ? ' selected' : '') + '>Agenda Kalender</option><option value="timebox"' + (_icsModalDraft.target === 'timebox' ? ' selected' : '') + '>Blok Timebox (' + canTbCount + ')</option></select></div>',
-            '    <div><label class="type-footnote" style="display:block;color:var(--label-secondary);">Kategori</label><select id="rc-ics-def-cat" class="apple-select" style="min-height:32px;font-size:12px;">' + ['Kuliah', 'Lomba', 'Sertifikasi', 'Beasiswa', 'Organisasi', 'Magang', 'Rekrutmen', 'Timebox'].map(function (c) { return '<option value="' + c + '"' + (_icsModalDraft.defaultCat === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>',
+            '  <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--label-secondary);">',
+            '    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rc-xlsx-skip-ex"' + (_xlsxModalDraft.skipExamples ? ' checked' : '') + ' /><span>Lewati baris [CONTOH] bawaan</span></label>',
+            '    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rc-xlsx-skip-dup"' + (_xlsxModalDraft.skipDuplicates ? ' checked' : '') + ' /><span>Lewati duplikat tanggal &amp; judul</span></label>',
             '  </div>',
-            '  <div style="max-height:115px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">',
-            aud.events.slice(0, 6).map(function (ev) {
-              return '<div style="font-size:11.5px;display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:6px;background:var(--bg-surface);">' +
-                '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>' + esc(ev.event_date) + '</strong> ' + (ev.is_all_day === 0 && ev.start_minute != null ? esc(minutesToHHMM(ev.start_minute)) + ' ' : '') + esc(ev.title) + '</span>' +
-                '<span class="tabular-nums" style="color:var(--label-secondary);flex-shrink:0;">' + (ev.isDuplicate ? 'Dup UID' : (ev.conflicts && ev.conflicts.length ? 'Bentrok' : 'Baru')) + '</span>' +
-                '</div>';
-            }).join('') + (aud.events.length > 6 ? '<div class="type-footnote" style="color:var(--label-secondary);">+ ' + (aud.events.length - 6) + ' event lainnya…</div>' : ''),
+            '  <div class="rc-xlsx-table-scroll">',
+            '    <table class="rc-xlsx-table" aria-label="Preview Jadwal Template Excel">',
+            '      <thead><tr><th></th><th>Tanggal &amp; Jam</th><th>Judul, Tipe &amp; Kategori</th><th class="rc-xlsx-col-src">Sumber</th><th>Status</th></tr></thead>',
+            '      <tbody>' + tableRowsHtml + '</tbody>',
+            '    </table>',
             '  </div>',
-            '  <button type="button" class="apple-btn apple-btn-primary" id="rc-ics-confirm-import-btn">Impor &amp; Simpan (' + aud.events.length + ')</button>',
+            '  <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">',
+            '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" data-cal-modal-close>Batal</button>',
+            '    <button type="button" class="apple-btn apple-btn-primary" id="rc-xlsx-commit-btn"' + (selectedRows.length === 0 ? ' disabled' : '') + '>Tambahkan ' + selectedRows.length + ' Agenda ke Kalender</button>',
+            '  </div>',
             '</div>'
           ].join('\n');
         }
-        var sumBox = _icsModalDraft.importSummary
-          ? '<div class="rc-audit-banner rc-audit-ok" style="margin-top:8px;"><strong>Impor Selesai:</strong> ' + esc(_icsModalDraft.importSummary) + '</div>'
-          : '';
-        tabBodyHtml = [
-          '<div class="rc-ics-dropzone" id="rc-ics-dropzone">',
-          '  <input type="file" id="rc-ics-file-input" accept=".ics,text/calendar" style="display:none;" />',
-          '  <div style="font-weight:600;font-size:13px;">Pilih atau Seret File .ics ke Sini</div>',
-          '  <div class="type-footnote" style="color:var(--label-secondary);margin-top:3px;">Mendukung UTC Z -> WIB, All-Day, dan RRULE mingguan</div>',
-          '</div>',
-          '<details style="margin-top:8px;"' + (_icsModalDraft.rawText ? ' open' : '') + '>',
-          '  <summary class="type-footnote" style="cursor:pointer;color:var(--accent-primary);font-weight:600;">Tempel Teks .ics Manual</summary>',
-          '  <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">',
-          '    <textarea id="rc-ics-raw-input" class="apple-textarea" style="min-height:74px;font-family:monospace;font-size:11px;" placeholder="BEGIN:VCALENDAR...">' + esc(_icsModalDraft.rawText || '') + '</textarea>',
-          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-ics-parse-btn">Analisa &amp; Preview</button>',
+
+        bodyHtml = [
+          '<div class="rc-xlsx-step-card">',
+          '  <div class="type-caption-2" style="color:var(--accent-primary);margin-bottom:6px;">LANGKAH 1: UNDUH TEMPLATE WAJIB</div>',
+          '  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">',
+          '    <div style="display:flex;align-items:center;gap:10px;min-width:0;">',
+          '      <span style="width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,#248A3D 14%,transparent);color:#248A3D;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' + (ic.spreadsheet || '') + '</span>',
+          '      <div style="min-width:0;">',
+          '        <strong style="font-size:13px;display:block;color:var(--label-primary);">RESTU_COMPASS_Template_Agenda.xlsx</strong>',
+          '        <span class="type-footnote" style="color:var(--label-secondary);">2 Sheet (Template_Agenda + Panduan_Isi) · Dropdown Kategori &amp; Prioritas siap pakai</span>',
+          '      </div>',
+          '    </div>',
+          '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-xlsx-download-tpl-btn">' + (ic.download || '') + '<span>Unduh Template (.xlsx)</span></button>',
           '  </div>',
-          '</details>',
-          previewHtml,
-          sumBox
+          '</div>',
+          '<div class="type-caption-2" style="color:var(--label-secondary);margin:8px 0 6px 0;">LANGKAH 2: UNGGAH TEMPLATE YANG SUDAH DIISI</div>',
+          '<div class="rc-xlsx-dropzone" id="rc-xlsx-dropzone">',
+          '  <input type="file" id="rc-xlsx-file-input" accept=".xlsx" style="display:none;" />',
+          '  <div style="color:var(--accent-primary);margin-bottom:6px;display:inline-flex;">' + (ic.upload || '') + '</div>',
+          '  <div style="font-weight:600;font-size:13.5px;color:var(--label-primary);">Tarik &amp; lepas file .xlsx di sini, atau klik pilih file</div>',
+          '  <div class="type-footnote" style="color:var(--label-secondary);margin:4px 0 10px 0;">Mendukung simpanan Microsoft Excel, Google Sheets, LibreOffice &amp; Numbers (maks 5 MB)</div>',
+          '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-xlsx-pick-file-btn">Pilih File .xlsx</button>',
+          '</div>',
+          errBanner,
+          previewPanel
         ].join('\n');
       } else {
-        var calDbFeed = global.RC_CAL_DB;
-        var feedUrl = calDbFeed ? calDbFeed.getLiveFeedUrl() : '';
-        var cloudOk = calDbFeed ? calDbFeed.isCloudReady() : false;
-        tabBodyHtml = [
-          '<div style="display:flex;flex-direction:column;gap:10px;">',
-          '  <div class="apple-tile" style="padding:11px 12px;">',
-          '    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">',
-          '      <strong style="font-size:13px;">Live WebCal Feed URL</strong>',
-          '      <span class="apple-pill ' + (feedUrl ? 'pill-green' : 'pill-orange') + '" style="font-size:10.5px;">' + (feedUrl ? 'Aktif' : (cloudOk ? 'Siap Putar Token' : 'Offline Mode')) + '</span>',
-          '    </div>',
-          '    <input type="text" id="rc-ics-feed-url-input" class="apple-input" readonly value="' + esc(feedUrl || 'Hubungkan Cloud Sync di Profil untuk mengaktifkan Live WebCal Feed') + '" style="font-size:11.5px;font-family:monospace;" />',
-          '    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">',
-          '      <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-ics-copy-feed-btn"' + (feedUrl ? '' : ' disabled') + '>Salin Link Feed</button>',
-          '      <button type="button" class="apple-btn ' + (_icsModalDraft.feedRotateArmed ? 'apple-btn-danger' : 'apple-btn-secondary') + ' apple-btn-sm" id="rc-ics-rotate-feed-btn"' + (cloudOk ? '' : ' disabled') + '>' + (_icsModalDraft.feedRotateArmed ? 'Konfirmasi Putar Token?' : (feedUrl ? 'Putar Token Feed' : 'Aktifkan Token Feed')) + '</button>',
-          '    </div>',
-          '  </div>',
-          '  <div class="type-footnote" style="color:var(--label-secondary);line-height:1.45;">',
-          '    <strong>iPhone / Mac:</strong> Settings &gt; Calendar &gt; Accounts &gt; Add Account &gt; Other &gt; Add Subscribed Calendar.<br/>',
-          '    <strong>Google Calendar:</strong> Other calendars (+) &gt; From URL lalu tempel link di atas.',
-          '  </div>',
-          '</div>'
-        ].join('\n');
+        if (batches.length === 0) {
+          bodyHtml = '<div class="apple-tile" style="padding:20px;text-align:center;color:var(--label-secondary);font-size:13px;">Belum ada riwayat batch .xlsx yang diotomatisasi.</div>';
+        } else {
+          bodyHtml = '<div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">' + batches.map(function (bt) {
+            var evC = Array.isArray(bt.eventIds) ? bt.eventIds.length : 0;
+            var tbC = Array.isArray(bt.timeboxIds) ? bt.timeboxIds.length : 0;
+            var isArmed = _xlsxModalDraft.armedBatchId === bt.batchId;
+            return (
+              '<div class="apple-tile" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '  <div style="min-width:0;">' +
+              '    <strong style="font-size:13px;display:block;color:var(--label-primary);">' + esc(bt.fileName) + '</strong>' +
+              '    <div class="type-footnote tabular-nums" style="color:var(--label-secondary);">' + esc(String(bt.importedAt || '').slice(0, 16).replace('T', ' ')) + ' · ' + evC + ' Agenda, ' + tbC + ' Timebox (' + esc(bt.firstDate || '') + ')</div>' +
+              '  </div>' +
+              '  <button type="button" class="apple-btn ' + (isArmed ? 'apple-btn-danger' : 'apple-btn-secondary') + ' apple-btn-sm" data-xlsx-batch-del="' + esc(bt.batchId) + '">' + (isArmed ? 'Yakin Hapus?' : 'Hapus Batch Ini') + '</button>' +
+              '</div>'
+            );
+          }).join('') + '</div>';
+        }
       }
 
       return [
         '<div class="rc-cal-modal-backdrop" id="rc-cal-modal-backdrop">',
-        '  <div class="rc-cal-modal-card" role="dialog" aria-modal="true" aria-label="Calendar .ics & WebCal">',
-        '    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">',
+        '  <div class="rc-cal-modal-card rc-xlsx-modal-card" role="dialog" aria-modal="true" aria-label="Add Calendar Automatic (.xlsx)">',
+        '    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">',
         '      <div>',
-        '        <div class="type-caption-2" style="color:var(--accent-primary);">RFC 5545 • Asia/Jakarta WIB</div>',
-        '        <h3 class="type-title-3" style="margin-top:2px;">Calendar .ics &amp; WebCal Feed</h3>',
+        '        <div class="type-caption-2" style="color:var(--accent-primary);">AUTO-SCHEDULER ENGINE · TEMPLATE EXCEL (.XLSX)</div>',
+        '        <h3 class="type-title-3" style="margin-top:2px;">Add Calendar Automatic</h3>',
+        '        <div class="type-footnote" style="color:var(--label-secondary);margin-top:2px;">Isi banyak agenda dalam 1 template .xlsx, unggah, lalu pindah-pindahkan langsung di Kalender &amp; Timebox Studio.</div>',
         '      </div>',
         '      <button type="button" class="apple-btn apple-btn-secondary apple-btn-icon" data-cal-modal-close aria-label="Tutup">' + (ic.close || '×') + '</button>',
         '    </div>',
         tabBarHtml,
-        tabBodyHtml,
+        bodyHtml,
         '  </div>',
         '</div>'
       ].join('\n');
@@ -30973,10 +32048,10 @@ html.rc-auth-locked #auth-gate-overlay,
         '    </div>',
         '    <p class="type-footnote" style="color:var(--label-secondary);margin-bottom:14px;">Tanggal ' + esc(formatDateShortID(modal.date || _calState.selectedDate)) + ' sudah berisi blok terjadwal. Pilih cara penerapan:</p>',
         '    <div style="display:flex;flex-direction:column;gap:8px;">',
-        '      <button type="button" class="rc-ics-scope-btn" data-tpl-apply-mode="append" data-tpl-id="' + esc(modal.templateId) + '">',
+        '      <button type="button" class="rc-cal-choice-btn" data-tpl-apply-mode="append" data-tpl-id="' + esc(modal.templateId) + '">',
         '        <div><strong>Tambahkan di Slot Kosong</strong><div class="type-footnote" style="color:var(--label-secondary);">Blok yang sudah ada tetap aman</div></div>',
         '      </button>',
-        '      <button type="button" class="rc-ics-scope-btn" data-tpl-apply-mode="replace" data-tpl-id="' + esc(modal.templateId) + '">',
+        '      <button type="button" class="rc-cal-choice-btn" data-tpl-apply-mode="replace" data-tpl-id="' + esc(modal.templateId) + '">',
         '        <div><strong style="color:var(--apple-red);">Ganti Seluruh Blok Hari Ini</strong><div class="type-footnote" style="color:var(--label-secondary);">Ganti blok hari ini dengan susunan template atomik</div></div>',
         '      </button>',
         '    </div>',
@@ -31483,149 +32558,152 @@ html.rc-auth-locked #auth-gate-overlay,
       });
     });
 
-    rootEl.querySelectorAll('[data-ics-tab]').forEach(function (btn) {
+    rootEl.querySelectorAll('[data-xlsx-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var nextTab = btn.getAttribute('data-ics-tab') || 'export';
-        _icsModalDraft.tab = nextTab;
-        _icsModalDraft.feedRotateArmed = false;
-        _calState.activeModal = { type: 'ics', tab: nextTab };
-        if (nextTab === 'feed' && global.RC_CAL_DB && global.RC_CAL_DB.isCloudReady() && !global.RC_CAL_DB.getLiveFeedUrl()) {
-          global.RC_CAL_DB.syncFromCloud({ reason: 'feed_tab' }).then(function () {
-            if (_calState.activeModal && _calState.activeModal.type === 'ics') renderModalOnly(rootEl, store);
-          });
+        var nextTab = btn.getAttribute('data-xlsx-tab') || 'upload';
+        _xlsxModalDraft.tab = nextTab;
+        _xlsxModalDraft.armedBatchId = null;
+        _calState.activeModal = { type: 'auto-xlsx', tab: nextTab };
+        renderModalOnly(rootEl, store);
+      });
+    });
+
+    var dlTplBtn = rootEl.querySelector('#rc-xlsx-download-tpl-btn');
+    if (dlTplBtn) {
+      dlTplBtn.addEventListener('click', function () {
+        if (!global.RC_XLSX_ENGINE || typeof global.RC_XLSX_ENGINE.downloadTemplate !== 'function') {
+          toast('Mesin template .xlsx belum tersedia', 'error');
+          return;
         }
-        renderModalOnly(rootEl, store);
+        var fname = global.RC_XLSX_ENGINE.downloadTemplate();
+        toast('Template ' + fname + ' diunduh. Isi di Excel/Sheets lalu unggah ke sini.', 'success');
       });
-    });
+    }
 
-    rootEl.querySelectorAll('[data-ics-cat-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var cat = btn.getAttribute('data-ics-cat-toggle');
-        if (cat === 'ALL') {
-          _icsModalDraft.exportCats = null;
-        } else {
-          var arr = Array.isArray(_icsModalDraft.exportCats) ? _icsModalDraft.exportCats.slice() : [];
-          var ix = arr.indexOf(cat);
-          if (ix === -1) arr.push(cat);
-          else arr.splice(ix, 1);
-          _icsModalDraft.exportCats = arr.length ? arr : null;
-        }
-        renderModalOnly(rootEl, store);
-      });
-    });
-
-    rootEl.querySelectorAll('[data-ics-scope]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var scope = btn.getAttribute('data-ics-scope');
-        var cats = _icsModalDraft.exportCats;
-        _calState.activeModal = null;
-        renderModalOnly(rootEl, store);
-        exportCalendarICS(scope, store, cats);
-      });
-    });
-
-    function runImportPreview(rawText, filename) {
-      if (!rawText || !global.RC_ICS) return;
-      _icsModalDraft.rawText = rawText;
-      _icsModalDraft.filename = filename || 'import.ics';
-      _icsModalDraft.importSummary = null;
-      var parsed = global.RC_ICS.parseICS(rawText, { expandRRule: true, maxOccurrences: 60 });
-      var seedEvs = Array.isArray(data().calendarEvents) ? data().calendarEvents : [];
+    function processXlsxFile(file) {
+      if (!file || !global.RC_XLSX_ENGINE || typeof global.RC_XLSX_ENGINE.parseXlsxFile !== 'function') return;
+      _xlsxModalDraft.fileName = file.name || 'Template_Agenda.xlsx';
+      _xlsxModalDraft.parseError = '';
       var curStNow = getStoreState(store);
-      _icsModalDraft.auditResult = global.RC_ICS.auditImportEvents(parsed, loadCustomEvents(), seedEvs, curStNow.timeboxBlocks || []);
-      renderModalOnly(rootEl, store);
+      var seedEvs = Array.isArray(data().calendarEvents) ? data().calendarEvents : [];
+      global.RC_XLSX_ENGINE.parseXlsxFile(file, {
+        customEvents: loadCustomEvents(),
+        seedEvents: seedEvs,
+        timeboxBlocks: curStNow.timeboxBlocks || []
+      }).then(function (res) {
+        _xlsxModalDraft.rows = res.rows || [];
+        recomputeXlsxSelections(false);
+        renderModalOnly(rootEl, store);
+      }).catch(function (err) {
+        _xlsxModalDraft.rows = [];
+        _xlsxModalDraft.selectedIds = {};
+        _xlsxModalDraft.parseError = (err && err.message) ? err.message : 'Gagal membaca file .xlsx';
+        renderModalOnly(rootEl, store);
+      });
     }
 
-    var dropzone = rootEl.querySelector('#rc-ics-dropzone');
-    var fileInput = rootEl.querySelector('#rc-ics-file-input');
-    if (dropzone && fileInput) {
-      dropzone.addEventListener('click', function () { fileInput.click(); });
-      dropzone.addEventListener('dragover', function (ev) { ev.preventDefault(); dropzone.classList.add('is-dragover'); });
-      dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('is-dragover'); });
-      dropzone.addEventListener('drop', function (ev) {
+    var xDrop = rootEl.querySelector('#rc-xlsx-dropzone');
+    var xInput = rootEl.querySelector('#rc-xlsx-file-input');
+    var xPick = rootEl.querySelector('#rc-xlsx-pick-file-btn');
+    if (xPick && xInput) {
+      xPick.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        xInput.value = '';
+        xInput.click();
+      });
+    }
+    if (xDrop && xInput) {
+      xDrop.addEventListener('click', function (ev) {
+        if (ev.target !== xPick) {
+          xInput.value = '';
+          xInput.click();
+        }
+      });
+      xDrop.addEventListener('dragover', function (ev) {
         ev.preventDefault();
-        dropzone.classList.remove('is-dragover');
+        xDrop.classList.add('is-dragover');
+      });
+      xDrop.addEventListener('dragleave', function () {
+        xDrop.classList.remove('is-dragover');
+      });
+      xDrop.addEventListener('drop', function (ev) {
+        ev.preventDefault();
+        xDrop.classList.remove('is-dragover');
         var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-        if (f && typeof f.text === 'function') {
-          f.text().then(function (txt) { runImportPreview(txt, f.name); });
-        }
+        if (f) processXlsxFile(f);
       });
-      fileInput.addEventListener('change', function () {
-        var f = fileInput.files && fileInput.files[0];
-        if (f && typeof f.text === 'function') {
-          f.text().then(function (txt) { runImportPreview(txt, f.name); });
-        }
+      xInput.addEventListener('change', function () {
+        var f = xInput.files && xInput.files[0];
+        if (f) processXlsxFile(f);
+        xInput.value = '';
       });
     }
 
-    var parseBtn = rootEl.querySelector('#rc-ics-parse-btn');
-    if (parseBtn) {
-      parseBtn.addEventListener('click', function () {
-        var ta = rootEl.querySelector('#rc-ics-raw-input');
-        runImportPreview(ta ? ta.value : '', 'manual_paste.ics');
+    var skipExCb = rootEl.querySelector('#rc-xlsx-skip-ex');
+    if (skipExCb) {
+      skipExCb.addEventListener('change', function () {
+        _xlsxModalDraft.skipExamples = !!skipExCb.checked;
+        recomputeXlsxSelections(true);
+        renderModalOnly(rootEl, store);
       });
     }
 
-    var dupSel = rootEl.querySelector('#rc-ics-dup-mode');
-    if (dupSel) dupSel.addEventListener('change', function () { _icsModalDraft.dupMode = dupSel.value; });
-    var tgtSel = rootEl.querySelector('#rc-ics-target');
-    if (tgtSel) tgtSel.addEventListener('change', function () { _icsModalDraft.target = tgtSel.value; });
-    var catSelIcs = rootEl.querySelector('#rc-ics-def-cat');
-    if (catSelIcs) catSelIcs.addEventListener('change', function () { _icsModalDraft.defaultCat = catSelIcs.value; });
+    var skipDupCb = rootEl.querySelector('#rc-xlsx-skip-dup');
+    if (skipDupCb) {
+      skipDupCb.addEventListener('change', function () {
+        _xlsxModalDraft.skipDuplicates = !!skipDupCb.checked;
+        recomputeXlsxSelections(true);
+        renderModalOnly(rootEl, store);
+      });
+    }
 
-    var confirmImpBtn = rootEl.querySelector('#rc-ics-confirm-import-btn');
-    if (confirmImpBtn) {
-      confirmImpBtn.addEventListener('click', function () {
-        var aud = _icsModalDraft.auditResult;
-        if (!aud || !aud.events || !global.RC_CAL_DB) return;
-        var resImp = global.RC_CAL_DB.importICSBatch(aud.events, {
-          filename: _icsModalDraft.filename || 'import.ics',
-          mode: _icsModalDraft.dupMode || 'skip',
-          target: _icsModalDraft.target || 'calendar',
-          defaultCategory: _icsModalDraft.defaultCat || 'Kuliah',
-          conflictCount: aud.conflictCount || 0,
-          store: store
+    rootEl.querySelectorAll('[data-xlsx-row-check]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var uid = cb.getAttribute('data-xlsx-row-check');
+        _xlsxModalDraft.selectedIds[uid] = !!cb.checked;
+        var rowsNow = _xlsxModalDraft.rows || [];
+        var selCnt = rowsNow.filter(function (r) { return Boolean(_xlsxModalDraft.selectedIds[r.uid]) && r.status !== 'ERROR'; }).length;
+        var cntEl = rootEl.querySelector('#rc-xlsx-cnt-ready');
+        var commitEl = rootEl.querySelector('#rc-xlsx-commit-btn');
+        if (cntEl) cntEl.textContent = selCnt + ' Siap Masuk';
+        if (commitEl) {
+          commitEl.textContent = 'Tambahkan ' + selCnt + ' Agenda ke Kalender';
+          commitEl.disabled = selCnt === 0;
+        }
+      });
+    });
+
+    var commitBtn = rootEl.querySelector('#rc-xlsx-commit-btn');
+    if (commitBtn) {
+      commitBtn.addEventListener('click', function () {
+        var toAdd = (_xlsxModalDraft.rows || []).filter(function (r) {
+          return Boolean(_xlsxModalDraft.selectedIds[r.uid]) && r.status !== 'ERROR';
         });
-        _icsModalDraft.importSummary = resImp.insertedCount + ' baru, ' + resImp.updatedCount + ' diperbarui, ' + resImp.skippedDuplicateCount + ' duplikat dilewati';
-        _icsModalDraft.auditResult = null;
-        _icsModalDraft.rawText = '';
-        renderBodyOnly(rootEl, store);
-        toast('Import .ics selesai: ' + _icsModalDraft.importSummary, 'info');
+        _calState.activeModal = null;
+        var fname = _xlsxModalDraft.fileName;
+        _xlsxModalDraft.rows = [];
+        _xlsxModalDraft.selectedIds = {};
+        _xlsxModalDraft.parseError = '';
+        commitAutoXlsxBatch(toAdd, fname, store);
       });
     }
 
-    var copyFeedBtn = rootEl.querySelector('#rc-ics-copy-feed-btn');
-    if (copyFeedBtn) {
-      copyFeedBtn.addEventListener('click', function () {
-        var inp = rootEl.querySelector('#rc-ics-feed-url-input');
-        var val = inp ? inp.value : '';
-        if (!val || val.indexOf('http') !== 0) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(val).catch(function () {});
-        }
-        toast('Link WebCal Feed disalin ke clipboard', 'info');
-      });
-    }
-
-    var rotFeedBtn = rootEl.querySelector('#rc-ics-rotate-feed-btn');
-    if (rotFeedBtn) {
-      rotFeedBtn.addEventListener('click', function () {
-        if (!_icsModalDraft.feedRotateArmed && global.RC_CAL_DB && global.RC_CAL_DB.getLiveFeedUrl()) {
-          _icsModalDraft.feedRotateArmed = true;
+    rootEl.querySelectorAll('[data-xlsx-batch-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var bid = btn.getAttribute('data-xlsx-batch-del');
+        if (!bid) return;
+        if (_xlsxModalDraft.armedBatchId !== bid) {
+          _xlsxModalDraft.armedBatchId = bid;
           renderModalOnly(rootEl, store);
           return;
         }
-        _icsModalDraft.feedRotateArmed = false;
-        if (global.RC_CAL_DB && typeof global.RC_CAL_DB.rotateFeedToken === 'function') {
-          global.RC_CAL_DB.rotateFeedToken().then(function () {
-            toast('Live WebCal Token diperbarui', 'info');
-            renderModalOnly(rootEl, store);
-          }).catch(function (err) {
-            toast((err && err.message) || 'Gagal memutar token', 'warning');
-          });
+        _xlsxModalDraft.armedBatchId = null;
+        deleteAutoXlsxBatch(bid, store);
+        if (_calState.activeModal && _calState.activeModal.type === 'auto-xlsx') {
+          renderModalOnly(rootEl, store);
         }
       });
-    }
+    });
 
     rootEl.querySelectorAll('[data-tpl-apply-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -31868,10 +32946,10 @@ html.rc-auth-locked #auth-gate-overlay,
       });
     }
 
-    var icsBtn = rootEl.querySelector('#rc-cal-ics-btn');
-    if (icsBtn) {
-      icsBtn.addEventListener('click', function () {
-        _calState.activeModal = { type: 'ics' };
+    var autoXlsxBtn = rootEl.querySelector('#rc-cal-auto-xlsx-btn');
+    if (autoXlsxBtn) {
+      autoXlsxBtn.addEventListener('click', function () {
+        _calState.activeModal = { type: 'auto-xlsx', tab: 'upload' };
         renderModalOnly(rootEl, store);
       });
     }
@@ -32036,37 +33114,40 @@ html.rc-auth-locked #auth-gate-overlay,
       cellEl.addEventListener('dragover', function (ev) {
         if (!_activeDragPayload) return;
         ev.preventDefault();
-        cellEl.classList.add('is-drop-target');
+        cellEl.classList.add('is-drop-target', 'is-drag-over');
       });
       cellEl.addEventListener('dragleave', function () {
-        cellEl.classList.remove('is-drop-target');
+        cellEl.classList.remove('is-drop-target', 'is-drag-over');
       });
       cellEl.addEventListener('drop', function (ev) {
-        cellEl.classList.remove('is-drop-target');
+        cellEl.classList.remove('is-drop-target', 'is-drag-over');
         var iso = cellEl.getAttribute('data-month-cell');
         var payload = _activeDragPayload;
         _activeDragPayload = null;
         if (!iso || !payload) return;
         ev.preventDefault();
         if (payload.type === 'month-tb' && s && typeof s.updateTimeboxBlock === 'function') {
+          var prevTb = getStoreState(store).timeboxBlocks.filter(function (b) { return b && b.id === payload.id; })[0];
+          var prevDate = prevTb ? prevTb.date : _calState.selectedDate;
+          var mvTb = null;
           mutateAndSync(rootEl, store, function () {
-            s.updateTimeboxBlock(payload.id, { date: iso });
+            mvTb = s.updateTimeboxBlock(payload.id, { date: iso, updatedAt: Date.now() });
           });
-          toast('Timebox dipindah ke ' + formatDateShortID(iso));
+          if (mvTb && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(mvTb, false);
+          flashDroppedId(payload.id);
+          renderBodyOnly(rootEl, store);
+          if (global.RC_CAL_DB && typeof global.RC_CAL_DB.showUndoToast === 'function' && prevTb) {
+            global.RC_CAL_DB.showUndoToast('Timebox dipindah ke ' + formatDateShortID(iso), function () {
+              mutateAndSync(rootEl, store, function () {
+                var back = s.updateTimeboxBlock(payload.id, { date: prevDate, updatedAt: Date.now() });
+                if (back && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(back, false);
+              });
+            });
+          } else {
+            toast('Timebox dipindah ke ' + formatDateShortID(iso));
+          }
         } else if (payload.type === 'month-custom-ev') {
-          var list = loadCustomEvents();
-          list.forEach(function (e) {
-            if (e.id === payload.id) {
-              var p = parseISO(iso);
-              e.date = iso;
-              e.year = p.y;
-              e.month = p.m + 1;
-              e.day = p.d;
-            }
-          });
-          saveCustomEvents(list);
-          renderCalendarView(rootEl, store);
-          toast('Agenda dipindah ke ' + formatDateShortID(iso));
+          moveCustomEventWithUndo(payload.id, iso);
         }
       });
     });
@@ -32074,14 +33155,100 @@ html.rc-auth-locked #auth-gate-overlay,
     rootEl.querySelectorAll('[data-drag-tb-month]').forEach(function (el) {
       el.addEventListener('dragstart', function (ev) {
         _activeDragPayload = { type: 'month-tb', id: el.getAttribute('data-drag-tb-month') };
-        if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
+        el.classList.add('is-dragging');
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = 'move';
+          try { ev.dataTransfer.setData('text/plain', _activeDragPayload.id); } catch (_) {}
+        }
+      });
+      el.addEventListener('dragend', function () {
+        el.classList.remove('is-dragging');
+        rootEl.querySelectorAll('.is-drop-target,.is-drag-over').forEach(function (x) {
+          x.classList.remove('is-drop-target', 'is-drag-over');
+        });
       });
     });
 
     rootEl.querySelectorAll('[data-drag-custom-ev]').forEach(function (el) {
       el.addEventListener('dragstart', function (ev) {
         _activeDragPayload = { type: 'month-custom-ev', id: el.getAttribute('data-drag-custom-ev') };
-        if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
+        el.classList.add('is-dragging');
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = 'move';
+          try { ev.dataTransfer.setData('text/plain', _activeDragPayload.id); } catch (_) {}
+        }
+      });
+      el.addEventListener('dragend', function () {
+        el.classList.remove('is-dragging');
+        rootEl.querySelectorAll('.is-drop-target,.is-drag-over').forEach(function (x) {
+          x.classList.remove('is-drop-target', 'is-drag-over');
+        });
+      });
+    });
+
+    rootEl.querySelectorAll('[data-drag-week-tb]').forEach(function (el) {
+      el.addEventListener('dragstart', function (ev) {
+        _activeDragPayload = { type: 'week-tb', id: el.getAttribute('data-drag-week-tb') };
+        el.classList.add('is-dragging');
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = 'move';
+          try { ev.dataTransfer.setData('text/plain', _activeDragPayload.id); } catch (_) {}
+        }
+      });
+      el.addEventListener('dragend', function () {
+        el.classList.remove('is-dragging');
+        rootEl.querySelectorAll('.is-drag-over').forEach(function (x) { x.classList.remove('is-drag-over'); });
+      });
+    });
+
+    rootEl.querySelectorAll('[data-week-allday-date]').forEach(function (colEl) {
+      colEl.addEventListener('dragover', function (ev) {
+        if (!_activeDragPayload) return;
+        ev.preventDefault();
+        colEl.classList.add('is-drag-over');
+      });
+      colEl.addEventListener('dragleave', function () { colEl.classList.remove('is-drag-over'); });
+      colEl.addEventListener('drop', function (ev) {
+        colEl.classList.remove('is-drag-over');
+        var iso = colEl.getAttribute('data-week-allday-date');
+        var payload = _activeDragPayload;
+        _activeDragPayload = null;
+        if (!iso || !payload) return;
+        ev.preventDefault();
+        if (payload.type === 'month-custom-ev') {
+          moveCustomEventWithUndo(payload.id, iso);
+        } else if ((payload.type === 'week-tb' || payload.type === 'month-tb') && s && typeof s.updateTimeboxBlock === 'function') {
+          var prevW = getStoreState(store).timeboxBlocks.filter(function (b) { return b && b.id === payload.id; })[0];
+          var prevD = prevW ? prevW.date : _calState.selectedDate;
+          var mv = null;
+          mutateAndSync(rootEl, store, function () {
+            mv = s.updateTimeboxBlock(payload.id, { date: iso, updatedAt: Date.now() });
+          });
+          if (mv && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(mv, false);
+          flashDroppedId(payload.id);
+          renderBodyOnly(rootEl, store);
+          if (global.RC_CAL_DB && typeof global.RC_CAL_DB.showUndoToast === 'function' && prevW) {
+            global.RC_CAL_DB.showUndoToast('Timebox dipindah ke ' + formatDateShortID(iso), function () {
+              mutateAndSync(rootEl, store, function () {
+                var bk = s.updateTimeboxBlock(payload.id, { date: prevD, updatedAt: Date.now() });
+                if (bk && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(bk, false);
+              });
+            });
+          } else {
+            toast('Timebox dipindah ke ' + formatDateShortID(iso));
+          }
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-day-move-delta]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var delta = parseInt(btn.getAttribute('data-day-move-delta'), 10) || 0;
+        var evId = btn.getAttribute('data-ev-id');
+        var evObj = loadCustomEvents().filter(function (x) { return x && x.id === evId; })[0];
+        if (!evObj || !delta) return;
+        moveCustomEventWithUndo(evId, shiftIsoDate(evObj.date, delta));
       });
     });
 
@@ -32127,6 +33294,49 @@ html.rc-auth-locked #auth-gate-overlay,
     });
 
     rootEl.querySelectorAll('[data-week-slot-date]').forEach(function (slot) {
+      slot.addEventListener('dragover', function (ev) {
+        if (!_activeDragPayload) return;
+        ev.preventDefault();
+        slot.classList.add('is-drag-over');
+      });
+      slot.addEventListener('dragleave', function () {
+        slot.classList.remove('is-drag-over');
+      });
+      slot.addEventListener('drop', function (ev) {
+        slot.classList.remove('is-drag-over');
+        var slotDate = slot.getAttribute('data-week-slot-date');
+        var slotHour = slot.getAttribute('data-week-slot-hour') || '09:00';
+        var payload = _activeDragPayload;
+        _activeDragPayload = null;
+        if (!slotDate || !payload) return;
+        ev.preventDefault();
+        if (payload.type === 'month-custom-ev') {
+          moveCustomEventWithUndo(payload.id, slotDate, slotHour);
+        } else if ((payload.type === 'week-tb' || payload.type === 'month-tb') && s && typeof s.updateTimeboxBlock === 'function') {
+          var prevB = getStoreState(store).timeboxBlocks.filter(function (b) { return b && b.id === payload.id; })[0];
+          var prevD = prevB ? prevB.date : _calState.selectedDate;
+          var prevM = prevB ? prevB.startMinute : 540;
+          var newM = hhmmToMinutes(slotHour);
+          var mvB = null;
+          mutateAndSync(rootEl, store, function () {
+            mvB = s.updateTimeboxBlock(payload.id, { date: slotDate, startMinute: newM, updatedAt: Date.now() });
+          });
+          if (mvB && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(mvB, false);
+          flashDroppedId(payload.id);
+          setSelectedDate(slotDate);
+          renderBodyOnly(rootEl, store);
+          if (global.RC_CAL_DB && typeof global.RC_CAL_DB.showUndoToast === 'function' && prevB) {
+            global.RC_CAL_DB.showUndoToast('Blok dipindah ke ' + formatDateShortID(slotDate) + ' ' + slotHour, function () {
+              mutateAndSync(rootEl, store, function () {
+                var bk = s.updateTimeboxBlock(payload.id, { date: prevD, startMinute: prevM, updatedAt: Date.now() });
+                if (bk && global.RC_CAL_DB) global.RC_CAL_DB.onTimeboxUpdated(bk, false);
+              });
+            });
+          } else {
+            toast('Blok dipindah ke ' + formatDateShortID(slotDate) + ' ' + slotHour);
+          }
+        }
+      });
       slot.addEventListener('click', function () {
         setSelectedDate(slot.getAttribute('data-week-slot-date'));
         _calState.prefillStartTime = slot.getAttribute('data-week-slot-hour') || '09:00';
@@ -32844,6 +34054,9 @@ html.rc-auth-locked #auth-gate-overlay,
     if (targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
       setSelectedDate(targetDate);
     }
+    if (ctx.openAutoXlsx) {
+      _calState.activeModal = { type: 'auto-xlsx', tab: 'upload' };
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -32881,9 +34094,19 @@ html.rc-auth-locked #auth-gate-overlay,
     applyTemplate: applyTemplate,
     detectOverlaps: detectOverlaps,
     findFirstFreeSlot: findFirstFreeSlot,
+    openAutoXlsxModal: function (tab) {
+      _calState.activeModal = { type: 'auto-xlsx', tab: tab || 'upload' };
+      if (_lastRenderedRoot) renderModalOnly(_lastRenderedRoot, _lastRenderedStore);
+    },
+    downloadXlsxTemplate: function () {
+      return global.RC_XLSX_ENGINE ? global.RC_XLSX_ENGINE.downloadTemplate() : '';
+    },
+    commitAutoXlsxBatch: commitAutoXlsxBatch,
+    deleteAutoXlsxBatch: deleteAutoXlsxBatch,
+    moveCustomEvent: moveCustomEventWithUndo,
+    convertEventToTimebox: convertEventToTimebox,
+    deleteCustomEventWithUndo: deleteCustomEventWithUndo,
     resolveOverlaps: resolveOverlaps,
-    buildICS: buildICSContent,
-    exportICS: exportCalendarICS,
     stopFocusTimer: stopFocusTimer,
     startFocusTimer: startFocusTimer,
     pauseFocusTimer: pauseFocusTimer,
@@ -36920,75 +38143,7 @@ html.rc-auth-locked #auth-gate-overlay,
   }
 
   /* ------------------------------------------------------------------------
-     8. Export CSV Builder & Downloader
-     ------------------------------------------------------------------------ */
-  function csvCell(val) {
-    var str = val === null || val === undefined ? '' : String(val);
-    if (/[",\r\n]/.test(str)) {
-      return '"' + str.replace(/"/g, '""') + '"';
-    }
-    return str;
-  }
-
-  function buildCompetitionsCsv(list, st) {
-    var headers = [
-      'Rank', 'ID', 'Nama Lomba', 'Penyelenggara', 'Sumber', 'Jalur Karier',
-      'Target Semester', 'Jadwal', 'Status Gantt', 'Biaya & Manfaat',
-      'Detail & Rubrik', 'Urgensi (Time)', 'Impact', 'Skor [Auto]',
-      'Tahap', 'Progres 5-Step', 'Status', 'URL'
-    ];
-    var lines = [headers.map(csvCell).join(',')];
-    list.forEach(function (it) {
-      var prog = getCompProgress(it, st);
-      lines.push([
-        it.rank,
-        it.id,
-        it.name,
-        it.organizer,
-        it.source,
-        (it.tracks || []).map(trackName).join('; '),
-        it.targetSemester,
-        it.scheduleWindow,
-        it.ganttRaw || it.ganttStatus,
-        it.costAndBenefit,
-        it.detailsAndRubric,
-        it.urgencyScore,
-        it.impactScore,
-        it.fitScore,
-        prog.stage,
-        prog.doneCount + '/5',
-        prog.status,
-        it.url || ''
-      ].map(csvCell).join(','));
-    });
-    return '\uFEFF' + lines.join('\r\n');
-  }
-
-  function exportFilteredCsv(list, st) {
-    var csvText = buildCompetitionsCsv(list, st);
-    var dateStamp = new Date().toISOString().slice(0, 10);
-    var filename = 'restu-compass-competitions-' + dateStamp + '.csv';
-    try {
-      if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
-        var blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      }
-      toast('Berhasil mengekspor ' + list.length + ' kompetisi ke CSV (' + filename + ')', 'success');
-    } catch (err) {
-      toast('Gagal ekspor CSV: ' + (err && err.message ? err.message : String(err)), 'error');
-    }
-    return csvText;
-  }
-
-  /* ------------------------------------------------------------------------
-     9. Apple Sheet Modal: + Tambah Lomba Baru
+     8. Apple Sheet Modal: + Tambah Lomba Baru
      ------------------------------------------------------------------------ */
   function ensureAddModalDom() {
     if (typeof document === 'undefined' || !document.body) return { backdrop: null, modal: null };
@@ -37324,7 +38479,6 @@ html.rc-auth-locked #auth-gate-overlay,
       '      </div>',
       '      <div class="rc-comp-actions-wrap">',
       '        <button type="button" class="apple-btn apple-btn-primary" id="rc-comp-add-btn">' + (I.plus || '+') + '<span>Tambah Lomba</span></button>',
-      '        <button type="button" class="apple-btn apple-btn-secondary" id="rc-comp-csv-btn">' + (I.download || '') + '<span>Export CSV</span></button>',
       '      </div>',
       '    </div>',
       '    <div class="rc-comp-bar-filters">',
@@ -37370,7 +38524,6 @@ html.rc-auth-locked #auth-gate-overlay,
     var counterEl = rootEl.querySelector('[data-comp-counter]');
     var resultsEl = rootEl.querySelector('[data-comp-results]');
     var addBtn = rootEl.querySelector('#rc-comp-add-btn');
-    var csvBtn = rootEl.querySelector('#rc-comp-csv-btn');
 
     if (viewSeg && typeof U.initSegmentedControl === 'function') {
       U.initSegmentedControl(viewSeg);
@@ -37640,14 +38793,6 @@ html.rc-auth-locked #auth-gate-overlay,
         openAddCompetitionModal(store, function () {
           global.RC_VIEWS.competitions(rootEl, store);
         });
-      });
-    }
-
-    if (csvBtn) {
-      csvBtn.addEventListener('click', function () {
-        var curState = readState(store);
-        var list = filterAndSortItems(allItems, curState);
-        exportFilteredCsv(list, curState);
       });
     }
 
@@ -40633,7 +41778,6 @@ html.rc-auth-locked #auth-gate-overlay,
       '<div class="rc-int-toolbar">',
       '  <span class="type-footnote" style="color:var(--label-secondary);">Drag kartu (Desktop) atau pilih stage di dropdown untuk memindahkan pipeline aplikasi.</span>',
       '  <div style="display:flex;gap:8px;">',
-      '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-int-export-json">Ekspor Pipeline</button>',
       '    <button type="button" class="apple-btn apple-btn-ghost apple-btn-sm" id="rc-int-reset-pipe">Reset Pipeline</button>',
       '  </div>',
       '</div>',
@@ -40884,11 +42028,6 @@ html.rc-auth-locked #auth-gate-overlay,
         });
       });
 
-      var expBtn = rootEl.querySelector('#rc-int-export-json');
-      if (expBtn) expBtn.addEventListener('click', function () {
-        var pipe = readState(store).internshipPipeline || {};
-        toast('Pipeline JSON siap (' + Object.keys(pipe).length + ' entri kustom)', 'info');
-      });
       var rstBtn = rootEl.querySelector('#rc-int-reset-pipe');
       if (rstBtn) rstBtn.addEventListener('click', function () {
         if (store && typeof store.resetInternshipPipeline === 'function') store.resetInternshipPipeline();

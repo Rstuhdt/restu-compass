@@ -1,5 +1,5 @@
 /* RESTU COMPASS Service Worker (App Shell Offline Cache) */
-const CACHE_NAME = 'rc-pwa-c2328cc6f2d3';
+const CACHE_NAME = 'rc-pwa-134859828903';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

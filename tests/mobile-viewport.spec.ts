@@ -29,6 +29,7 @@ const ALL_VIEWS = [
 
 async function unlockAppForTest(page) {
   await page.goto('/restu-compass/');
+  await page.waitForSelector('#rc-auth-form', { state: 'visible', timeout: 15000 });
 
   // Ensure Zero-Trust / Master Vault wording & endpoints are absent
   const authText = await page.locator('#auth-gate-overlay').innerText();
@@ -36,6 +37,7 @@ async function unlockAppForTest(page) {
 
   await page.fill('#rc-auth-email', EXPECTED_EMAIL);
   await page.fill('#rc-auth-password', EXPECTED_PASS);
+  await page.locator('#rc-auth-submit').scrollIntoViewIfNeeded();
   await page.click('#rc-auth-submit');
 
   await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/, { timeout: 15000 });

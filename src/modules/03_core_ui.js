@@ -140,11 +140,9 @@
       if (typeof s.activeView === 'string') return s;
     }
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetItem === 'function') {
-        var raw = global.RC_CRYPTO_VAULT.vaultGetItem(STORAGE_KEY);
-        if (raw) {
-          return Object.assign({}, DEFAULT_STATE, RC_SAFE_JSON.safeJsonParse(raw));
-        }
+      var raw = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        return Object.assign({}, DEFAULT_STATE, RC_SAFE_JSON.safeJsonParse(raw));
       }
     } catch (_) {}
     return Object.assign({}, DEFAULT_STATE);
@@ -152,8 +150,8 @@
 
   function fallbackPersist(nextState) {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetItem === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetItem(STORAGE_KEY, JSON.stringify(nextState));
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
       }
     } catch (_) {}
   }
@@ -449,8 +447,9 @@
       try {
         if (global.RC_CAL_DB && typeof global.RC_CAL_DB.getCustomEvents === 'function') {
           customList = global.RC_CAL_DB.getCustomEvents();
-        } else if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetJson === 'function') {
-          var parsedEv = global.RC_CRYPTO_VAULT.vaultGetJson('rc_custom_calendar_events_v1', []);
+        } else if (global.localStorage) {
+          var rawEv = global.localStorage.getItem('rc_custom_calendar_events_v1');
+          var parsedEv = rawEv ? RC_SAFE_JSON.safeJsonParse(rawEv, []) : [];
           if (Array.isArray(parsedEv)) customList = parsedEv.filter(function (x) { return x && !x.deleted_at; });
         }
       } catch (_) {}
@@ -600,7 +599,7 @@
     else if (state === 'syncing') label = 'Menyimpan...';
     else if (state === 'offline') label = q > 0 ? 'Offline (' + q + ')' : 'Offline';
     else if (state === 'needs_pairing') label = 'Lokal';
-    else if (state === 'needs_passphrase' || state === 'locked') label = 'Vault Terkunci';
+    else if (state === 'needs_passphrase') label = 'Perlu Passphrase';
     else if (state === 'error') label = 'Sync Error';
     return { state: state, label: label };
   }
@@ -1544,97 +1543,79 @@
 
     function renderSyncModal() {
       var st = sync && sync.getStatus ? sync.getStatus() : { state: 'local', queuedCount: 0, cursor: 0, lastSyncAt: 0, deviceId: '' };
-      var cfg = sync && sync.getConfig ? sync.getConfig() : { adapter: 'cloudflare', apiUrl: '', workspaceId: 'ws_restu_hidayat_2026' };
+      var cfg = sync && sync.getConfig ? sync.getConfig() : { adapter: 'gas', apiUrl: '', workspaceId: 'ws_restu_hidayat_2026', syncKey: '' };
       var pill = syncPillMeta(st);
       var lastStr = st.lastSyncAt ? new Date(st.lastSyncAt).toLocaleString('id-ID') : 'Belum pernah';
+      var e2eeOn = sync && sync.isE2EEEnabled ? sync.isE2EEEnabled() : false;
       var conflicts = sync && sync.getConflictHistory ? sync.getConflictHistory() : [];
-      var vaultUnlocked = Boolean(global.RC_CRYPTO_VAULT && global.RC_CRYPTO_VAULT.isUnlocked());
-      var authAuthed = Boolean(global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.isAuthenticated());
-      var pendingPair = sync && sync.getPendingPairing ? sync.getPendingPairing() : null;
-      var activePairUrl = sync && sync.buildPairingUrl ? sync.buildPairingUrl() : '';
+      var pairUrl = sync && sync.buildPairingUrl ? sync.buildPairingUrl() : '';
+      var qrSvg = (cfg.apiUrl && cfg.syncKey && sync && sync.generateQRCodeSVG) ? sync.generateQRCodeSVG(pairUrl, 196) : '';
 
       var bodyHtml = '';
       if (tab === 'koneksi') {
         bodyHtml = [
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg-surface-secondary);border:0.5px solid var(--separator);">',
           '  <div>',
-          '    <div style="font-size:12.5px;font-weight:700;color:var(--label-primary);">Status: ' + escapeHtml(pill.label) + ' · Vault ' + (vaultUnlocked ? 'Terbuka (AES-256-GCM)' : 'Terkunci') + '</div>',
+          '    <div style="font-size:12.5px;font-weight:700;color:var(--label-primary);">Status: ' + escapeHtml(pill.label) + '</div>',
           '    <div class="tabular-nums" style="font-size:11px;color:var(--label-secondary);">Cursor #' + (st.cursor || 0) + ' · Antre ' + (st.queuedCount || 0) + ' · ' + escapeHtml(lastStr) + '</div>',
           (st.lastError ? '<div style="font-size:11px;color:var(--apple-red);margin-top:2px;">' + escapeHtml(st.lastError) + '</div>' : ''),
           '  </div>',
           '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-now-btn">Sinkronkan</button>',
           '</div>',
+          (st.needsPassphrase ? [
+            '<div style="padding:10px 12px;border-radius:12px;border:1px solid #AF52DE;background:rgba(175,82,222,0.08);display:flex;gap:8px;align-items:center;">',
+            '  <input type="password" id="rc-sync-unlock-pass" class="apple-input" placeholder="Passphrase E2EE" style="flex:1;" />',
+            '  <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-sync-unlock-btn">Buka</button>',
+            '</div>'
+          ].join('') : ''),
           '<div>',
-          '  <label class="type-footnote" style="display:block;margin-bottom:4px;color:var(--label-secondary);" for="rc-sync-url">Cloudflare Workers Zero-Trust API URL</label>',
-          '  <input type="url" id="rc-sync-url" class="apple-input" placeholder="https://rc-api.subdomain.workers.dev" value="' + escapeHtml(cfg.apiUrl || '') + '" />',
-          '  <div style="font-size:11px;color:var(--label-secondary);margin-top:4px;">Autentikasi memakai token JWT in-memory + Passkey/TOTP (tanpa sync_key di URL/storage).</div>',
+          '  <label class="type-footnote" style="display:block;margin-bottom:4px;color:var(--label-secondary);" for="rc-sync-adapter">Backend Adapter</label>',
+          '  <select id="rc-sync-adapter" class="apple-select">',
+          '    <option value="gas"' + (cfg.adapter === 'gas' ? ' selected' : '') + '>Google Apps Script + Sheets (Default Aktif)</option>',
+          '    <option value="cloudflare"' + (cfg.adapter === 'cloudflare' ? ' selected' : '') + '>Cloudflare Workers + D1</option>',
+          '    <option value="supabase"' + (cfg.adapter === 'supabase' ? ' selected' : '') + '>Supabase PostgreSQL REST</option>',
+          '  </select>',
           '</div>',
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;flex-wrap:wrap;">',
-          '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-vault-lock-now-btn">Kunci Vault Sekarang</button>',
-          '  <button type="button" class="apple-btn apple-btn-primary" id="rc-sync-save-btn">Simpan API &amp; Sinkronkan</button>',
+          '<div>',
+          '  <label class="type-footnote" style="display:block;margin-bottom:4px;color:var(--label-secondary);" for="rc-sync-url">Cloud API URL</label>',
+          '  <input type="url" id="rc-sync-url" class="apple-input" placeholder="https://script.google.com/macros/s/.../exec" value="' + escapeHtml(cfg.apiUrl || '') + '" />',
+          '</div>',
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">',
+          '  <div>',
+          '    <label class="type-footnote" style="display:block;margin-bottom:4px;color:var(--label-secondary);" for="rc-sync-ws">Workspace ID</label>',
+          '    <input type="text" id="rc-sync-ws" class="apple-input" value="' + escapeHtml(cfg.workspaceId || 'ws_restu_hidayat_2026') + '" />',
+          '  </div>',
+          '  <div>',
+          '    <label class="type-footnote" style="display:block;margin-bottom:4px;color:var(--label-secondary);" for="rc-sync-key">Sync Key</label>',
+          '    <input type="password" id="rc-sync-key" class="apple-input" placeholder="rc_live_..." value="' + escapeHtml(cfg.syncKey || '') + '" />',
+          '  </div>',
+          '</div>',
+          '<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">',
+          '  <button type="button" class="apple-btn apple-btn-primary" id="rc-sync-save-btn">Simpan &amp; Sinkronkan</button>',
           '</div>'
         ].join('\n');
       } else if (tab === 'pairing') {
-        var pairSections = [];
-        if (pendingPair && pendingPair.pairingId) {
-          pairSections.push([
-            '<div class="apple-tile" style="padding:12px;display:flex;flex-direction:column;gap:8px;">',
-            '  <div style="font-weight:700;font-size:13px;">Klaim Tautan Pairing Ephemeral (ECDH P-256)</div>',
-            '  <div style="font-size:12px;color:var(--label-secondary);">Sesi ID: <code>' + escapeHtml(pendingPair.pairingId) + '</code></div>',
-            '  <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-pair-claim-btn">Klaim &amp; Hitung Kode SAS 6-Digit</button>',
-            '  <div id="rc-pair-claim-result" style="font-size:12.5px;"></div>',
-            '</div>'
-          ].join('\n'));
-        }
-        if (authAuthed && cfg.apiUrl) {
-          var qrSvg = activePairUrl && sync && sync.generateQRCodeSVG ? sync.generateQRCodeSVG(activePairUrl, 196) : '';
-          pairSections.push([
-            '<div style="display:flex;flex-direction:column;gap:10px;">',
-            '  <div style="font-size:12px;color:var(--label-secondary);">QR Pairing hanya menerbitkan token ephemeral berumur 120 detik (single-use) dengan pertukaran kunci ECDH + verifikasi SAS 6-digit.</div>',
-            '  <div style="display:flex;gap:8px;align-items:center;">',
-            '    <input type="text" id="rc-pair-stepup-otp" class="apple-input" placeholder="Kode TOTP 6-digit (Step-Up Auth)" maxlength="6" style="flex:1;" />',
-            '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-pair-create-btn">Buat QR 120 dtk</button>',
-            '  </div>',
-            (activePairUrl ? [
-              '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px;">',
-              '  <div class="rc-sync-qr-frame">' + qrSvg + '</div>',
-              '  <div style="display:flex;gap:8px;width:100%;align-items:center;">',
-              '    <input type="text" id="rc-sync-pair-url" class="apple-input tabular-nums" readonly value="' + escapeHtml(activePairUrl) + '" style="flex:1;font-size:11.5px;" />',
-              '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-copy-pair">Salin</button>',
-              '  </div>',
-              '  <div id="rc-pair-host-status" style="font-size:12px;color:var(--label-secondary);">Menunggu perangkat baru memindai...</div>',
-              '</div>'
-            ].join('\n') : ''),
-            '</div>'
-          ].join('\n'));
-        } else {
-          pairSections.push('<div class="apple-tile" style="padding:16px;text-align:center;color:var(--label-secondary);font-size:13px;">Login ke Cloudflare Zero-Trust API terlebih dahulu untuk membuat QR Pairing ephemeral 120 detik.</div>');
-        }
-        bodyHtml = pairSections.join('\n');
+        bodyHtml = (cfg.apiUrl && cfg.syncKey) ? [
+          '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">',
+          '  <div class="rc-sync-qr-frame">' + qrSvg + '</div>',
+          '  <div style="font-size:12px;color:var(--label-secondary);">Pindai QR ini dari kamera iPhone / Android untuk langsung terhubung.</div>',
+          '</div>',
+          '<div style="display:flex;gap:8px;align-items:center;">',
+          '  <input type="text" id="rc-sync-pair-url" class="apple-input tabular-nums" readonly value="' + escapeHtml(pairUrl) + '" style="flex:1;font-size:11.5px;" />',
+          '  <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-sync-copy-pair">Salin</button>',
+          '</div>'
+        ].join('\n') : '<div class="apple-tile" style="padding:16px;text-align:center;color:var(--label-secondary);font-size:13px;">Isi API URL dan Sync Key di tab Koneksi terlebih dahulu untuk membuat QR Code pairing.</div>';
       } else {
         bodyHtml = [
-          '<div id="rc-sync-devices-box" class="apple-tile" style="padding:12px;font-size:12.5px;color:var(--label-secondary);">' + (authAuthed ? 'Memuat daftar perangkat...' : 'Mode Offline / Lokal (belum login API).') + '</div>',
+          '<div id="rc-sync-devices-box" class="apple-tile" style="padding:12px;font-size:12.5px;color:var(--label-secondary);">Memuat daftar perangkat...</div>',
           '<div class="apple-tile" style="padding:12px;display:flex;flex-direction:column;gap:8px;">',
           '  <div style="display:flex;align-items:center;justify-content:space-between;">',
-          '    <strong style="font-size:13px;color:var(--label-primary);">Zero-Knowledge Vault &amp; Passkey</strong>',
-          '    <span class="apple-pill pill-accent pill-compact">AES-256-GCM</span>',
+          '    <strong style="font-size:13px;color:var(--label-primary);">Enkripsi E2EE Opsional (AES-GCM)</strong>',
+          '    <span class="apple-pill ' + (e2eeOn ? 'pill-accent' : '') + ' pill-compact">' + (e2eeOn ? 'Aktif' : 'Nonaktif') + '</span>',
           '  </div>',
-          (authAuthed ? '<button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-passkey-reg-btn">+ Daftarkan Passkey (Face ID / Touch ID / Windows Hello)</button>' : ''),
           '  <div style="display:flex;gap:8px;">',
-          '    <input type="password" id="rc-sync-e2ee-pass" class="apple-input" placeholder="Passphrase Vault Baru (min 16 karakter)" style="flex:1;" />',
-          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-e2ee-btn">Rotasi Kunci</button>',
-          '  </div>',
-          '  <div id="rc-recovery-kit-box" style="display:none;padding:8px 10px;border-radius:10px;background:var(--bg-surface-secondary);font-size:11.5px;word-break:break-word;"></div>',
-          '</div>',
-          '<div class="apple-tile" style="padding:12px;display:flex;flex-direction:column;gap:8px;">',
-          '  <strong style="font-size:13px;color:var(--label-primary);">Kontrol Darurat &amp; UU PDP</strong>',
-          '  <div style="display:flex;gap:8px;flex-wrap:wrap;">',
-          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-logout-all-btn">Logout Semua Perangkat</button>',
-          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-erase-toggle-btn" style="color:var(--apple-red);">Hapus Permanen Data</button>',
-          '  </div>',
-          '  <div id="rc-erase-confirm-box" style="display:none;flex-direction:column;gap:8px;padding-top:6px;">',
-          '    <input type="text" id="rc-erase-confirm-input" class="apple-input" placeholder="Ketik HAPUS untuk konfirmasi penghapusan permanen" />',
-          '    <button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-erase-execute-btn">Eksekusi Hapus Permanen</button>',
+          '    <input type="password" id="rc-sync-e2ee-pass" class="apple-input" placeholder="' + (e2eeOn ? 'Passphrase baru / ubah' : 'Buat passphrase E2EE (min 6 karakter)') + '" style="flex:1;" />',
+          '    <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-sync-e2ee-btn">' + (e2eeOn ? 'Perbarui' : 'Aktifkan') + '</button>',
           '  </div>',
           '</div>',
           (conflicts.length ? '<details class="apple-tile" style="padding:10px 12px;font-size:12px;"><summary style="cursor:pointer;font-weight:600;color:var(--label-primary);">Riwayat Resolusi Konflik (' + conflicts.length + ')</summary><div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">' + conflicts.slice(0, 6).map(function (c) { return '<div style="color:var(--label-secondary);">' + escapeHtml((c.table || '') + ' ' + (c.pk || '') + ' (' + (c.reason || '') + ')') + '</div>'; }).join('') + '</div></details>' : '')
@@ -1644,15 +1625,15 @@
       RC_SAFE_DOM.setSafeHtml(md, [
         '<div style="padding:18px 22px 12px 22px;border-bottom:0.5px solid var(--separator);display:flex;align-items:center;justify-content:space-between;gap:10px;">',
         '  <div style="display:flex;align-items:center;gap:8px;">',
-        '    <span style="color:var(--accent-primary);display:inline-flex;">' + global.RC_ICONS.shield + '</span>',
-        '    <h3 class="type-title-3">Zero-Trust Vault &amp; Sync</h3>',
+        '    <span style="color:var(--accent-primary);display:inline-flex;">' + global.RC_ICONS.cloud + '</span>',
+        '    <h3 class="type-title-3">Cloud Sync &amp; Perangkat</h3>',
         '  </div>',
         '  <button type="button" class="apple-btn apple-btn-secondary apple-btn-icon" id="rc-sync-close" aria-label="Tutup">' + global.RC_ICONS.close + '</button>',
         '</div>',
         '<div style="padding:12px 22px 0 22px;display:flex;gap:6px;">',
         '  <button type="button" class="apple-btn apple-btn-sm ' + (tab === 'koneksi' ? 'apple-btn-primary' : 'apple-btn-secondary') + '" data-sync-tab="koneksi" style="flex:1;">Koneksi</button>',
-        '  <button type="button" class="apple-btn apple-btn-sm ' + (tab === 'pairing' ? 'apple-btn-primary' : 'apple-btn-secondary') + '" data-sync-tab="pairing" style="flex:1;">QR Ephemeral</button>',
-        '  <button type="button" class="apple-btn apple-btn-sm ' + (tab === 'devices' ? 'apple-btn-primary' : 'apple-btn-secondary') + '" data-sync-tab="devices" style="flex:1;">Vault &amp; Akun</button>',
+        '  <button type="button" class="apple-btn apple-btn-sm ' + (tab === 'pairing' ? 'apple-btn-primary' : 'apple-btn-secondary') + '" data-sync-tab="pairing" style="flex:1;">QR Pairing</button>',
+        '  <button type="button" class="apple-btn apple-btn-sm ' + (tab === 'devices' ? 'apple-btn-primary' : 'apple-btn-secondary') + '" data-sync-tab="devices" style="flex:1;">Perangkat</button>',
         '</div>',
         '<div style="padding:16px 22px 22px 22px;display:flex;flex-direction:column;gap:12px;">' + bodyHtml + '</div>'
       ].join('\n'));
@@ -1676,80 +1657,28 @@
         });
       });
 
-      var lockNowBtn = document.getElementById('rc-vault-lock-now-btn');
-      if (lockNowBtn) lockNowBtn.addEventListener('click', function () {
-        closeCloudSyncModal();
-        if (global.RC_CRYPTO_VAULT) global.RC_CRYPTO_VAULT.lockVault('manual_lock');
+      var unlockBtn = document.getElementById('rc-sync-unlock-btn');
+      if (unlockBtn) unlockBtn.addEventListener('click', function () {
+        var pv = (document.getElementById('rc-sync-unlock-pass') || {}).value || '';
+        if (!pv || !sync) return;
+        sync.setPassphrase(pv).then(function (res) {
+          showToast(res && res.ok ? 'Data E2EE terbuka & tersinkron' : 'Passphrase gagal mendekripsi', res && res.ok ? 'success' : 'warning');
+          renderSyncModal();
+        });
       });
 
       var saveBtn = document.getElementById('rc-sync-save-btn');
       if (saveBtn) saveBtn.addEventListener('click', function () {
         if (!sync) return;
-        var apiVal = ((document.getElementById('rc-sync-url') || {}).value || '').trim();
-        try {
-          sync.setConfig({ adapter: 'cloudflare', apiUrl: apiVal }).then(function () {
-            return sync.syncNow('config_save');
-          }).then(function (r) {
-            showToast(r && r.ok ? 'Konfigurasi API disimpan' : ((r && r.error) || 'Tersimpan lokal'), r && r.ok ? 'success' : 'info');
-            renderSyncModal();
-          });
-        } catch (err) {
-          showToast((err && err.message) || 'URL API tidak valid', 'warning');
-        }
-      });
-
-      var pairCreateBtn = document.getElementById('rc-pair-create-btn');
-      if (pairCreateBtn && sync) pairCreateBtn.addEventListener('click', function () {
-        var otp = ((document.getElementById('rc-pair-stepup-otp') || {}).value || '').trim();
-        Promise.resolve().then(function () {
-          if (otp && global.RC_AUTH_CLIENT) return global.RC_AUTH_CLIENT.requestStepUpToken(otp);
-          return '';
-        }).then(function (stepUp) {
-          return sync.initEphemeralPairing(stepUp);
-        }).then(function (pRes) {
-          showToast('QR Ephemeral 120 detik dibuat', 'success');
+        var nextCfg = {
+          adapter: (document.getElementById('rc-sync-adapter') || {}).value || 'gas',
+          apiUrl: ((document.getElementById('rc-sync-url') || {}).value || '').trim(),
+          workspaceId: ((document.getElementById('rc-sync-ws') || {}).value || 'ws_restu_hidayat_2026').trim(),
+          syncKey: ((document.getElementById('rc-sync-key') || {}).value || '').trim()
+        };
+        sync.setConfig(nextCfg).then(function () { return sync.syncNow('config_save'); }).then(function (r) {
+          showToast(r && r.ok ? 'Terhubung & tersinkron' : 'Konfigurasi tersimpan', r && r.ok ? 'success' : 'info');
           renderSyncModal();
-          var stBox = document.getElementById('rc-pair-host-status');
-          if (stBox && pRes && pRes.pairingId) {
-            var checks = 0;
-            var pollId = setInterval(function () {
-              checks++;
-              if (checks > 24 || !document.getElementById('rc-pair-host-status')) {
-                clearInterval(pollId);
-                return;
-              }
-              sync.pollHostPairingStatus(pRes.pairingId).then(function (ps) {
-                if (ps && ps.sas_code && document.getElementById('rc-pair-host-status')) {
-                  clearInterval(pollId);
-                  RC_SAFE_DOM.setSafeHtml(document.getElementById('rc-pair-host-status'),
-                    '<div>Kode Verifikasi SAS: <strong>' + escapeHtml(ps.sas_code) + '</strong></div>' +
-                    '<button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-pair-confirm-btn" style="margin-top:6px;">Konfirmasi SAS Cocok</button>'
-                  );
-                  var cBtn = document.getElementById('rc-pair-confirm-btn');
-                  if (cBtn) cBtn.addEventListener('click', function () {
-                    sync.confirmEphemeralPairing(pRes.pairingId, true, ps.sas_code).then(function () {
-                      showToast('Perangkat baru berhasil dipasangkan', 'success');
-                      renderSyncModal();
-                    });
-                  });
-                }
-              }).catch(function () {});
-            }, 3000);
-          }
-        }).catch(function (err) {
-          showToast((err && err.message) || 'Gagal membuat pairing ephemeral', 'warning');
-        });
-      });
-
-      var claimBtn = document.getElementById('rc-pair-claim-btn');
-      if (claimBtn && sync) claimBtn.addEventListener('click', function () {
-        sync.claimPendingPairing().then(function (res) {
-          var box = document.getElementById('rc-pair-claim-result');
-          if (box) {
-            RC_SAFE_DOM.setSafeHtml(box, 'Kode SAS 6-Digit Anda: <strong>' + escapeHtml(res.sas_code || '') + '</strong>. Cocokkan dan konfirmasi di perangkat utama.');
-          }
-        }).catch(function (err) {
-          showToast((err && err.message) || 'Klaim pairing gagal/kedaluwarsa', 'warning');
         });
       });
 
@@ -1759,73 +1688,27 @@
         if (!inp) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(inp.value).then(function () { showToast('Tautan pairing disalin', 'success'); });
+        } else {
+          inp.select();
+          document.execCommand('copy');
+          showToast('Tautan pairing disalin', 'success');
         }
-      });
-
-      var pkBtn = document.getElementById('rc-passkey-reg-btn');
-      if (pkBtn && global.RC_AUTH_CLIENT) pkBtn.addEventListener('click', function () {
-        global.RC_AUTH_CLIENT.registerPasskey('Perangkat Ini').then(function () {
-          showToast('Passkey WebAuthn berhasil didaftarkan', 'success');
-        }).catch(function (err) {
-          showToast((err && err.message) || 'Gagal mendaftarkan Passkey', 'warning');
-        });
       });
 
       var e2Btn = document.getElementById('rc-sync-e2ee-btn');
       if (e2Btn) e2Btn.addEventListener('click', function () {
         var pv = (document.getElementById('rc-sync-e2ee-pass') || {}).value || '';
-        if (!global.RC_CRYPTO_VAULT) return;
-        global.RC_CRYPTO_VAULT.rotateVaultPassphrase(pv).then(function (rk) {
-          showToast('Kunci Vault berhasil dirotasi (v' + rk.keyVersion + ')', 'success');
-          var rBox = document.getElementById('rc-recovery-kit-box');
-          if (rBox && rk && rk.recoveryWords) {
-            rBox.style.display = 'block';
-            rBox.textContent = 'Emergency Recovery Kit (24 Kata Baru): ' + rk.recoveryWords.join(' ');
-          }
-          if (sync) sync.pushNow();
-        }).catch(function (err) {
-          showToast((err && err.message) || 'Passphrase minimal 16 karakter kuat', 'warning');
-        });
-      });
-
-      var loBtn = document.getElementById('rc-logout-all-btn');
-      if (loBtn) loBtn.addEventListener('click', function () {
-        closeCloudSyncModal();
-        Promise.resolve(global.RC_AUTH_CLIENT ? global.RC_AUTH_CLIENT.logoutAll() : null).then(function () {
-          showToast('Seluruh sesi perangkat telah dicabut (Zero-Trace Logout)', 'info');
-          initAuthGate();
-        });
-      });
-
-      var eraseTog = document.getElementById('rc-erase-toggle-btn');
-      if (eraseTog) eraseTog.addEventListener('click', function () {
-        var box = document.getElementById('rc-erase-confirm-box');
-        if (box) box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
-      });
-
-      var eraseExec = document.getElementById('rc-erase-execute-btn');
-      if (eraseExec) eraseExec.addEventListener('click', function () {
-        var txt = ((document.getElementById('rc-erase-confirm-input') || {}).value || '').trim();
-        if (txt !== 'HAPUS') {
-          showToast('Ketik tepat HAPUS untuk menghapus permanen data', 'warning');
-          return;
+        if (pv.length < 6) { showToast('Passphrase minimal 6 karakter', 'warning'); return; }
+        if (sync && typeof sync.enableE2EE === 'function') {
+          sync.enableE2EE(true, pv).then(function () {
+            showToast('Enkripsi E2EE AES-GCM aktif', 'success');
+            renderSyncModal();
+          });
         }
-        closeCloudSyncModal();
-        Promise.resolve().then(function () {
-          if (global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.isAuthenticated()) {
-            return global.RC_AUTH_CLIENT.eraseAllData();
-          }
-          if (global.RC_CRYPTO_VAULT) return global.RC_CRYPTO_VAULT.zeroTraceLogout();
-        }).then(function () {
-          showToast('Seluruh data berhasil dihapus permanen', 'info');
-          initAuthGate();
-        }).catch(function (err) {
-          showToast((err && err.message) || 'Penghapusan gagal', 'warning');
-        });
       });
 
       var devBox = document.getElementById('rc-sync-devices-box');
-      if (devBox && sync && authAuthed) {
+      if (devBox && sync && typeof sync.listDevices === 'function') {
         sync.listDevices().then(function (res) {
           var list = (res && res.devices) || [];
           var myId = sync.getDeviceId ? sync.getDeviceId() : '';
@@ -2131,8 +2014,9 @@
       try {
         if (global.RC_CAL_DB && typeof global.RC_CAL_DB.getCustomEvents === 'function') {
           extraCal = global.RC_CAL_DB.getCustomEvents();
-        } else if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetJson === 'function') {
-          var parsedCal = global.RC_CRYPTO_VAULT.vaultGetJson('rc_custom_calendar_events_v1', []);
+        } else if (global.localStorage) {
+          var rawCal = global.localStorage.getItem('rc_custom_calendar_events_v1');
+          var parsedCal = rawCal ? RC_SAFE_JSON.safeJsonParse(rawCal, []) : [];
           if (Array.isArray(parsedCal)) extraCal = parsedCal;
         }
       } catch (_) {}
@@ -2892,92 +2776,140 @@
   };
 
   /* ------------------------------------------------------------------------
-     14. Zero-Trust Liquid Glass Auth + Zero-Knowledge Vault Gate
+     14. Liquid Glass Auth Gate (Session Lock Screen)
      ------------------------------------------------------------------------ */
-  var _vaultLockHookBound = false;
+  var AUTH_SESSION_KEY = 'rc_auth_session_v1';
+  var AUTH_EXPECTED_EMAIL = 'restuhidayatacc@gmail.com';
+  var AUTH_EXPECTED_DIGEST = 'e3f3baccff3af9d7eb88afb3f6f8b7cee586590157b4d86ef58603e8a1c86788';
+
+  function sha256Hex(input) {
+    var bytes = typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(String(input))
+      : (function (s) {
+          var utf8 = unescape(encodeURIComponent(s));
+          var arr = new Uint8Array(utf8.length);
+          for (var i = 0; i < utf8.length; i++) arr[i] = utf8.charCodeAt(i);
+          return arr;
+        })(String(input));
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var len = bytes.length;
+    var bitLen = len * 8;
+    var padLen = ((len + 9 + 63) >> 6) << 6;
+    var buf = new Uint8Array(padLen);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    var hi = Math.floor(bitLen / 0x100000000);
+    var lo = bitLen >>> 0;
+    buf[padLen - 8] = (hi >>> 24) & 255; buf[padLen - 7] = (hi >>> 16) & 255;
+    buf[padLen - 6] = (hi >>> 8) & 255;  buf[padLen - 5] = hi & 255;
+    buf[padLen - 4] = (lo >>> 24) & 255; buf[padLen - 3] = (lo >>> 16) & 255;
+    buf[padLen - 2] = (lo >>> 8) & 255;  buf[padLen - 1] = lo & 255;
+    var W = new Array(64);
+    for (var i = 0; i < padLen; i += 64) {
+      for (var t = 0; t < 16; t++) {
+        W[t] = ((buf[i + t * 4] << 24) | (buf[i + t * 4 + 1] << 16) | (buf[i + t * 4 + 2] << 8) | buf[i + t * 4 + 3]) >>> 0;
+      }
+      for (t = 16; t < 64; t++) {
+        var s0 = ((W[t - 15] >>> 7) | (W[t - 15] << 25)) ^ ((W[t - 15] >>> 18) | (W[t - 15] << 14)) ^ (W[t - 15] >>> 3);
+        var s1 = ((W[t - 2] >>> 17) | (W[t - 2] << 15)) ^ ((W[t - 2] >>> 19) | (W[t - 2] << 13)) ^ (W[t - 2] >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ ((~e) & g);
+        var temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return H.map(function (x) { return ('00000000' + x.toString(16)).slice(-8); }).join('');
+  }
 
   function isSessionAuthenticated() {
     if (global.self !== global.top) return false;
-    var vaultOk = Boolean(global.RC_CRYPTO_VAULT && global.RC_CRYPTO_VAULT.isUnlocked());
-    var hasApi = Boolean(global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.getApiBase());
-    var authOk = hasApi ? Boolean(global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.isAuthenticated()) : true;
-    return vaultOk && authOk;
+    try {
+      return global.sessionStorage && global.sessionStorage.getItem(AUTH_SESSION_KEY) === 'verified';
+    } catch (_) {
+      return false;
+    }
   }
 
-  function clearDecryptedRuntimeState() {
-    if (global.RC_DATA) {
-      global.RC_DATA.profile = {};
-      global.RC_DATA.calendarEvents = [];
-      global.RC_DATA.avatarDataUri = '';
-    }
-    global.RC_AVATAR_DATA_URI = RC_DEFAULT_AVATAR_URI;
-    if (global.RC_AUTH_CLIENT) global.RC_AUTH_CLIENT.clearSession();
-    document.documentElement.classList.add('rc-auth-locked');
+  function verifyLoginCredentials(email, password) {
+    var cleanEmail = String(email || '').trim().toLowerCase();
+    var rawPassword = String(password || '');
+    if (cleanEmail !== AUTH_EXPECTED_EMAIL) return false;
+    return sha256Hex('rc2026|' + cleanEmail + '|' + rawPassword) === AUTH_EXPECTED_DIGEST;
+  }
+
+  function unlockAppFromAuth(overlayEl, cleanEmail, rawPassword) {
+    if (global.self !== global.top) return;
+    try {
+      if (global.sessionStorage) global.sessionStorage.setItem(AUTH_SESSION_KEY, 'verified');
+    } catch (_) {}
+    document.documentElement.classList.remove('rc-auth-locked');
     var shell = document.getElementById('app-shell');
     if (shell) {
-      shell.inert = true;
-      shell.setAttribute('inert', '');
-      shell.setAttribute('aria-hidden', 'true');
+      shell.inert = false;
+      shell.removeAttribute('inert');
+      shell.removeAttribute('aria-hidden');
     }
-  }
-
-  function unlockAppFromAuth(overlayEl) {
-    if (global.self !== global.top) return;
-    Promise.resolve().then(function () {
-      if (global.RC_CRYPTO_VAULT && global.RC_CRYPTO_VAULT.isUnlocked()) {
-        return global.RC_CRYPTO_VAULT.hydrateRamKvFromIdb().then(function () {
-          return global.RC_CRYPTO_VAULT.purgeLegacyPlaintextStorage();
-        });
-      }
-    }).then(function () {
-      if (global.RC_SYNC && typeof global.RC_SYNC.init === 'function') {
-        return Promise.resolve(global.RC_SYNC.init()).then(function () {
-          if (global.RC_SYNC.loadEncryptedSyncState) global.RC_SYNC.loadEncryptedSyncState();
-          if (global.RC_SYNC.hydratePrivateSeedToRuntime) global.RC_SYNC.hydratePrivateSeedToRuntime();
-          if (global.RC_STORE && typeof global.RC_STORE.reloadFromVault === 'function') global.RC_STORE.reloadFromVault();
-          if (global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.isAuthenticated()) {
+    if (overlayEl) {
+      overlayEl.classList.add('is-unlocking');
+      overlayEl.setAttribute('aria-hidden', 'true');
+      setTimeout(function () {
+        overlayEl.classList.remove('is-visible', 'is-unlocking');
+        RC_SAFE_DOM.clearEl(overlayEl);
+      }, 360);
+    }
+    renderSidebar();
+    renderMobileTabbar();
+    refreshActiveView();
+    try {
+      if (cleanEmail && rawPassword && global.RC_SYNC && typeof global.RC_SYNC.getConfig === 'function') {
+        var applyLoginSync = function () {
+          var cfg = global.RC_SYNC.getConfig() || {};
+          if (cfg.apiUrl && !cfg.syncKey) {
+            var derivedKey = 'rc_live_' + sha256Hex('rc_sync_v2|' + cleanEmail + '|' + rawPassword + '|' + (cfg.workspaceId || 'ws_restu_hidayat_2026'));
+            Promise.resolve(global.RC_SYNC.setConfig({ syncKey: derivedKey })).then(function () {
+              if (typeof global.RC_SYNC.syncNow === 'function') global.RC_SYNC.syncNow('login');
+              if (global.RC_CAL_DB && typeof global.RC_CAL_DB.syncFromCloud === 'function') {
+                global.RC_CAL_DB.syncFromCloud({ reason: 'login' });
+              }
+            }).catch(function () {});
+          } else if (cfg.apiUrl && cfg.syncKey) {
             if (typeof global.RC_SYNC.syncNow === 'function') global.RC_SYNC.syncNow('login');
             if (global.RC_CAL_DB && typeof global.RC_CAL_DB.syncFromCloud === 'function') {
               global.RC_CAL_DB.syncFromCloud({ reason: 'login' });
             }
           }
-        });
+        };
+        if (typeof global.RC_SYNC.init === 'function') {
+          Promise.resolve(global.RC_SYNC.init()).then(applyLoginSync).catch(function () {});
+        } else {
+          applyLoginSync();
+        }
       }
-    }).then(function () {
-      document.documentElement.classList.remove('rc-auth-locked');
-      var shell = document.getElementById('app-shell');
-      if (shell) {
-        shell.inert = false;
-        shell.removeAttribute('inert');
-        shell.removeAttribute('aria-hidden');
-      }
-      if (overlayEl) {
-        overlayEl.classList.add('is-unlocking');
-        overlayEl.setAttribute('aria-hidden', 'true');
-        setTimeout(function () {
-          overlayEl.classList.remove('is-visible', 'is-unlocking');
-          RC_SAFE_DOM.clearEl(overlayEl);
-        }, 360);
-      }
-      renderSidebar();
-      renderMobileTabbar();
-      refreshActiveView();
-    }).catch(function () {});
+    } catch (_) {}
   }
 
   function initAuthGate() {
     if (global.self !== global.top) return;
-    if (!_vaultLockHookBound && global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.onLock === 'function') {
-      _vaultLockHookBound = true;
-      global.RC_CRYPTO_VAULT.onLock(function (reason) {
-        clearDecryptedRuntimeState();
-        initAuthGate();
-        if (reason === 'idle_timeout_30m') {
-          showToast('Sesi dikunci otomatis (idle 30 menit)', 'info');
-        }
-      });
-    }
-
     var overlayEl = document.getElementById('auth-gate-overlay');
     var shell = document.getElementById('app-shell');
     if (isSessionAuthenticated()) {
@@ -3003,244 +2935,91 @@
     }
     if (!overlayEl) return;
 
-    var curApiUrl = global.RC_AUTH_CLIENT ? global.RC_AUTH_CLIENT.getApiBase() : '';
-    var apiConfigured = Boolean(curApiUrl);
-    var alreadyAuthed = Boolean(global.RC_AUTH_CLIENT && global.RC_AUTH_CLIENT.isAuthenticated());
     var eyeClosedSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
     var eyeOpenSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
 
-    var existingMeta = [];
-    Promise.resolve().then(function () {
-      if (global.RC_CRYPTO_VAULT && global.RC_CRYPTO_VAULT.idbGetAllRaw) {
-        return global.RC_CRYPTO_VAULT.idbGetAllRaw('vault_meta');
-      }
-      return [];
-    }).then(function (metaList) {
-      existingMeta = Array.isArray(metaList) ? metaList : [];
-      var hasLocalVault = existingMeta.some(function (m) {
-        return m && (m.key === 'vault_header' || m.id === 'vault_header');
+    RC_SAFE_DOM.setSafeHtml(overlayEl, [
+      '<section class="rc-auth-card" id="rc-auth-card" aria-labelledby="rc-auth-title">',
+      '  <div class="rc-auth-header">',
+      '    <div class="rc-auth-logo"><img src="' + global.RC_LOGO_DATA_URI + '" width="52" height="52" alt="" aria-hidden="true" style="display:block;width:100%;height:100%;object-fit:contain;" /></div>',
+      '    <h1 class="rc-auth-title" id="rc-auth-title">RESTU COMPASS</h1>',
+      '  </div>',
+      '  <form class="rc-auth-form" id="rc-auth-form" novalidate>',
+      '    <div class="rc-auth-field">',
+      '      <label class="rc-auth-label" for="rc-auth-email">Email</label>',
+      '      <input type="email" class="rc-auth-input" id="rc-auth-email" name="email" placeholder="Email" autocomplete="username" autocapitalize="off" spellcheck="false" required />',
+      '    </div>',
+      '    <div class="rc-auth-field">',
+      '      <label class="rc-auth-label" for="rc-auth-password">Password</label>',
+      '      <div class="rc-auth-input-wrap">',
+      '        <input type="password" class="rc-auth-input has-toggle" id="rc-auth-password" name="password" placeholder="Password" autocomplete="current-password" required />',
+      '        <button type="button" class="rc-auth-eye-btn" id="rc-auth-eye" aria-label="Tampilkan password">' + eyeClosedSvg + '</button>',
+      '      </div>',
+      '    </div>',
+      '    <div class="rc-auth-error" id="rc-auth-error" role="alert"></div>',
+      '    <button type="submit" class="rc-auth-submit" id="rc-auth-submit">Login</button>',
+      '  </form>',
+      '</section>'
+    ].join('\n'));
+
+    overlayEl.classList.add('is-visible');
+    overlayEl.setAttribute('aria-hidden', 'false');
+
+    var cardEl = document.getElementById('rc-auth-card');
+    var formEl = document.getElementById('rc-auth-form');
+    var emailEl = document.getElementById('rc-auth-email');
+    var passEl = document.getElementById('rc-auth-password');
+    var eyeBtn = document.getElementById('rc-auth-eye');
+    var errEl = document.getElementById('rc-auth-error');
+
+    if (eyeBtn && passEl) {
+      eyeBtn.addEventListener('click', function () {
+        var reveal = passEl.type === 'password';
+        passEl.type = reveal ? 'text' : 'password';
+        RC_SAFE_DOM.setSafeHtml(eyeBtn, reveal ? eyeOpenSvg : eyeClosedSvg);
+        eyeBtn.setAttribute('aria-label', reveal ? 'Sembunyikan password' : 'Tampilkan password');
       });
+    }
 
-      RC_SAFE_DOM.setSafeHtml(overlayEl, [
-        '<section class="rc-auth-card" id="rc-auth-card" aria-labelledby="rc-auth-title">',
-        '  <div class="rc-auth-header">',
-        '    <div class="rc-auth-logo"><img src="' + global.RC_LOGO_DATA_URI + '" width="52" height="52" alt="" aria-hidden="true" style="display:block;width:100%;height:100%;object-fit:contain;" /></div>',
-        '    <h1 class="rc-auth-title" id="rc-auth-title">RESTU COMPASS</h1>',
-        '    <div style="font-size:12px;color:var(--label-secondary);text-align:center;margin-top:4px;">Zero-Trust Auth &amp; Zero-Knowledge AES-256-GCM Vault</div>',
-        '  </div>',
-        '  <form class="rc-auth-form" id="rc-auth-form" novalidate>',
-        (apiConfigured && !alreadyAuthed ? [
-          '    <button type="button" class="apple-btn apple-btn-secondary" id="rc-auth-passkey-btn" style="width:100%;justify-content:center;">Masuk dengan Passkey (Face ID / Touch ID)</button>',
-          '    <div class="rc-auth-field">',
-          '      <label class="rc-auth-label" for="rc-auth-email">Email Akun</label>',
-          '      <input type="email" class="rc-auth-input" id="rc-auth-email" name="email" placeholder="Email pemilik" autocomplete="username" autocapitalize="off" spellcheck="false" />',
-          '    </div>',
-          '    <div class="rc-auth-field">',
-          '      <label class="rc-auth-label" for="rc-auth-password">Password Server</label>',
-          '      <div class="rc-auth-input-wrap">',
-          '        <input type="password" class="rc-auth-input has-toggle" id="rc-auth-password" name="password" placeholder="Password autentikasi" autocomplete="current-password" />',
-          '        <button type="button" class="rc-auth-eye-btn" id="rc-auth-eye" aria-label="Tampilkan password">' + eyeClosedSvg + '</button>',
-          '      </div>',
-          '    </div>',
-          '    <div class="rc-auth-field">',
-          '      <label class="rc-auth-label" for="rc-auth-totp">Kode MFA TOTP (6 Digit)</label>',
-          '      <input type="text" inputmode="numeric" maxlength="6" class="rc-auth-input" id="rc-auth-totp" name="totp" placeholder="000000" autocomplete="one-time-code" />',
-          '    </div>'
-        ].join('\n') : ''),
-        '    <div class="rc-auth-field">',
-        '      <label class="rc-auth-label" for="rc-auth-vault-pass">' + (hasLocalVault ? 'Master Vault Passphrase' : 'Buat Master Vault Passphrase (min 16 karakter)') + '</label>',
-        '      <div class="rc-auth-input-wrap">',
-        '        <input type="password" class="rc-auth-input has-toggle" id="rc-auth-vault-pass" name="vaultPass" placeholder="Minimal 16 karakter unik..." autocomplete="off" required />',
-        '        <button type="button" class="rc-auth-eye-btn" id="rc-auth-vault-eye" aria-label="Tampilkan passphrase">' + eyeClosedSvg + '</button>',
-        '      </div>',
-        '    </div>',
-        '    <details style="font-size:11.5px;color:var(--label-secondary);">',
-        '      <summary style="cursor:pointer;">Opsi Lanjutan &amp; Zero-Trust API (Opsional)</summary>',
-        '      <input type="url" class="rc-auth-input" id="rc-auth-api-url" placeholder="https://rc-api.subdomain.workers.dev" value="' + escapeHtml(curApiUrl) + '" style="margin-top:6px;font-size:12px;" />',
-        (hasLocalVault ? '      <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-auth-reset-local-btn" style="margin-top:8px;width:100%;justify-content:center;color:var(--apple-red);">Reset Vault Lokal di Browser Ini</button>' : ''),
-        '    </details>',
-        '    <div class="rc-auth-error" id="rc-auth-error" role="alert"></div>',
-        '    <div id="rc-auth-recovery-wrap" style="display:none;padding:10px;border-radius:10px;background:var(--bg-surface-secondary);font-size:11.5px;"></div>',
-        '    <button type="submit" class="rc-auth-submit" id="rc-auth-submit">' + (hasLocalVault ? 'Buka Vault' : 'Inisialisasi Vault') + '</button>',
-        '  </form>',
-        '</section>'
-      ].join('\n'));
-
-      overlayEl.classList.add('is-visible');
-      overlayEl.setAttribute('aria-hidden', 'false');
-
-      var cardEl = document.getElementById('rc-auth-card');
-      var formEl = document.getElementById('rc-auth-form');
-      var emailEl = document.getElementById('rc-auth-email');
-      var passEl = document.getElementById('rc-auth-password');
-      var totpEl = document.getElementById('rc-auth-totp');
-      var vaultEl = document.getElementById('rc-auth-vault-pass');
-      var apiEl = document.getElementById('rc-auth-api-url');
-      var errEl = document.getElementById('rc-auth-error');
-      var passkeyBtn = document.getElementById('rc-auth-passkey-btn');
-
-      function showErr(msg) {
-        if (errEl) {
-          errEl.textContent = msg;
-          errEl.classList.add('is-open');
-        }
-        if (cardEl) {
-          cardEl.classList.remove('is-shake');
-          void cardEl.offsetWidth;
-          cardEl.classList.add('is-shake');
-        }
+    function clearError() {
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.remove('is-open');
       }
+    }
 
-      function clearError() {
-        if (errEl) {
-          errEl.textContent = '';
-          errEl.classList.remove('is-open');
-        }
-      }
+    if (emailEl) emailEl.addEventListener('input', clearError);
+    if (passEl) passEl.addEventListener('input', clearError);
 
-      function bindEye(btnId, inp) {
-        var b = document.getElementById(btnId);
-        if (!b || !inp) return;
-        b.addEventListener('click', function () {
-          var reveal = inp.type === 'password';
-          inp.type = reveal ? 'text' : 'password';
-          RC_SAFE_DOM.setSafeHtml(b, reveal ? eyeOpenSvg : eyeClosedSvg);
-        });
-      }
-      bindEye('rc-auth-eye', passEl);
-      bindEye('rc-auth-vault-eye', vaultEl);
-
-      if (apiEl) {
-        apiEl.addEventListener('change', function () {
-          if (!global.RC_AUTH_CLIENT) return;
-          try {
-            global.RC_AUTH_CLIENT.setApiBase(apiEl.value.trim());
-            initAuthGate();
-          } catch (e) {
-            showErr((e && e.message) || 'URL API harus HTTPS');
-          }
-        });
-      }
-
-      var resetLocalBtn = document.getElementById('rc-auth-reset-local-btn');
-      if (resetLocalBtn && global.RC_CRYPTO_VAULT) {
-        var resetArmed = false;
-        resetLocalBtn.addEventListener('click', function () {
-          if (!resetArmed) {
-            resetArmed = true;
-            resetLocalBtn.textContent = 'Klik sekali lagi untuk konfirmasi reset Vault lokal';
-            return;
-          }
-          global.RC_CRYPTO_VAULT.zeroTraceLogout().then(function () {
-            initAuthGate();
-          });
-        });
-      }
-
-      if (passkeyBtn && global.RC_AUTH_CLIENT) {
-        passkeyBtn.addEventListener('click', function () {
+    if (formEl) {
+      formEl.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var em = emailEl ? emailEl.value : '';
+        var pw = passEl ? passEl.value : '';
+        if (verifyLoginCredentials(em, pw)) {
           clearError();
-          var vPass = vaultEl ? vaultEl.value : '';
-          global.RC_AUTH_CLIENT.loginWithPasskey({
-            deviceId: global.RC_SYNC ? global.RC_SYNC.getDeviceId() : 'dev_web'
-          }).then(function () {
-            if (!vPass) {
-              showErr('Passkey terverifikasi. Sekarang masukkan Master Vault Passphrase.');
-              if (vaultEl) vaultEl.focus();
-              return false;
-            }
-            return true;
-          }).then(function (readyToUnlock) {
-            if (!readyToUnlock || !global.RC_CRYPTO_VAULT) return;
-            if (hasLocalVault) return global.RC_CRYPTO_VAULT.unlockWithPassphrase(vPass);
-            return global.RC_CRYPTO_VAULT.createNewVault(vPass);
-          }).then(function (unlocked) {
-            if (unlocked) unlockAppFromAuth(overlayEl);
-          }).catch(function (err) {
-            showErr((err && err.message) || 'Autentikasi Passkey gagal.');
-          });
-        });
-      }
-
-      if (formEl) {
-        formEl.addEventListener('submit', function (ev) {
-          ev.preventDefault();
-          clearError();
-          var targetApi = apiEl ? apiEl.value.trim() : curApiUrl;
-          if (targetApi && global.RC_AUTH_CLIENT && targetApi !== curApiUrl) {
-            try {
-              global.RC_AUTH_CLIENT.setApiBase(targetApi);
-            } catch (e) {
-              showErr((e && e.message) || 'URL API tidak valid');
-              return;
-            }
+          unlockAppFromAuth(overlayEl, String(em || '').trim().toLowerCase(), String(pw || ''));
+        } else {
+          if (errEl) {
+            errEl.textContent = 'Email atau password salah.';
+            errEl.classList.add('is-open');
           }
-
-          var vPass = vaultEl ? vaultEl.value : '';
-          if (!vPass || vPass.length < 16) {
-            showErr('Master Vault Passphrase wajib minimal 16 karakter.');
-            if (vaultEl) vaultEl.focus();
-            return;
+          if (cardEl) {
+            cardEl.classList.remove('is-shake');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('is-shake');
           }
+          if (passEl) {
+            passEl.focus();
+            passEl.select();
+          }
+        }
+      });
+    }
 
-          var submitBtn = document.getElementById('rc-auth-submit');
-          if (submitBtn) submitBtn.disabled = true;
-
-          Promise.resolve().then(function () {
-            if (targetApi && global.RC_AUTH_CLIENT && !global.RC_AUTH_CLIENT.isAuthenticated()) {
-              var em = emailEl ? emailEl.value : '';
-              var pw = passEl ? passEl.value : '';
-              var otp = totpEl ? totpEl.value : '';
-              if (!em || !pw || !otp) {
-                throw new Error('Isi Email, Password Server, dan Kode MFA TOTP (6 digit).');
-              }
-              return global.RC_AUTH_CLIENT.loginWithPassword({
-                email: em,
-                password: pw,
-                totpCode: otp,
-                deviceId: global.RC_SYNC ? global.RC_SYNC.getDeviceId() : 'dev_web'
-              });
-            }
-          }).then(function () {
-            if (!global.RC_CRYPTO_VAULT) throw new Error('CryptoVault belum tersedia.');
-            if (hasLocalVault) {
-              return global.RC_CRYPTO_VAULT.unlockWithPassphrase(vPass).then(function () {
-                unlockAppFromAuth(overlayEl);
-              });
-            }
-            return global.RC_CRYPTO_VAULT.createNewVault(vPass).then(function (kit) {
-              var recBox = document.getElementById('rc-auth-recovery-wrap');
-              if (recBox && kit && Array.isArray(kit.recoveryWords)) {
-                recBox.style.display = 'block';
-                RC_SAFE_DOM.setSafeHtml(recBox,
-                  '<div style="font-weight:700;margin-bottom:4px;">Emergency Recovery Kit (24 Kata):</div>' +
-                  '<div style="word-break:break-word;margin-bottom:8px;">' + escapeHtml(kit.recoveryWords.join(' ')) + '</div>' +
-                  '<button type="button" class="apple-btn apple-btn-primary apple-btn-sm" id="rc-auth-recovery-ok">Saya Sudah Menyimpan &amp; Masuk</button>'
-                );
-                var okBtn = document.getElementById('rc-auth-recovery-ok');
-                if (okBtn) {
-                  okBtn.addEventListener('click', function () {
-                    unlockAppFromAuth(overlayEl);
-                  });
-                  return;
-                }
-              }
-              unlockAppFromAuth(overlayEl);
-            });
-          }).catch(function (err) {
-            showErr((err && err.message) || 'Autentikasi atau dekripsi Vault gagal.');
-          }).finally(function () {
-            if (submitBtn) submitBtn.disabled = false;
-          });
-        });
-      }
-
-      setTimeout(function () {
-        if (vaultEl && alreadyAuthed) vaultEl.focus();
-        else if (emailEl) emailEl.focus();
-        else if (vaultEl) vaultEl.focus();
-      }, 60);
-    });
+    setTimeout(function () {
+      if (emailEl && !isSessionAuthenticated()) emailEl.focus();
+    }, 60);
   }
 
   /* ------------------------------------------------------------------------

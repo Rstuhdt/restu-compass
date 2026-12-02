@@ -112,7 +112,7 @@ summary {
 
   /* Symmetrical Safe-Area Padding + Floating Tabbar Clearance */
   #view-container {
-    padding: max(12px, env(safe-area-inset-top)) max(var(--rc-gutter-x), env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(var(--rc-gutter-x), env(safe-area-inset-left)) !important;
+    padding: max(6px, env(safe-area-inset-top)) max(var(--rc-gutter-x), env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(var(--rc-gutter-x), env(safe-area-inset-left)) !important;
   }
 
   /* Apple iOS 27 Dynamic Type Hierarchy */

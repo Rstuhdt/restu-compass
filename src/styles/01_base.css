@@ -159,6 +159,7 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   overflow-x: clip;
+  background-color: var(--bg-canvas);
 }
 
 body {
@@ -2778,7 +2779,7 @@ details.rc-disclosure-bar[open] > summary::after {
   }
 
   #view-container {
-    padding-top: max(14px, env(safe-area-inset-top));
+    padding-top: max(8px, env(safe-area-inset-top));
     padding-left: max(var(--rc-gutter-x), env(safe-area-inset-left));
     padding-right: max(var(--rc-gutter-x), env(safe-area-inset-right));
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
@@ -2863,18 +2864,6 @@ details.rc-disclosure-bar[open] > summary::after {
     transition: transform 240ms var(--spring-snappy), opacity 200ms ease, padding 220ms var(--spring-snappy);
   }
 
-  #mobile-tabbar.rc-tabbar-compact {
-    transform: translate3d(0, 6px, 0) scale(0.94);
-    opacity: 0.94;
-  }
-
-  #mobile-tabbar.rc-tabbar-compact .rc-mobile-tab span:last-child {
-    opacity: 0;
-    max-height: 0;
-    margin: 0;
-    overflow: hidden;
-  }
-
   html.rc-keyboard-open #mobile-tabbar,
   body.rc-keyboard-open #mobile-tabbar {
     transform: translate3d(0, calc(120% + env(safe-area-inset-bottom)), 0);
@@ -2934,7 +2923,7 @@ details.rc-disclosure-bar[open] > summary::after {
 
 @media (max-width: 767px) {
   #view-container {
-    padding: max(12px, env(safe-area-inset-top)) max(var(--rc-gutter-x), env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(var(--rc-gutter-x), env(safe-area-inset-left));
+    padding: max(6px, env(safe-area-inset-top)) max(var(--rc-gutter-x), env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(var(--rc-gutter-x), env(safe-area-inset-left));
   }
 
   .type-large-title {
@@ -3084,7 +3073,8 @@ details.rc-disclosure-bar[open] > summary::after {
 html.rc-auth-locked,
 html.rc-auth-locked body {
   overflow: hidden !important;
-  height: 100dvh;
+  min-height: 100dvh;
+  height: 100lvh;
   touch-action: none;
 }
 
@@ -3124,11 +3114,14 @@ html.rc-auth-locked[data-theme="dark"] #app-shell {
 #auth-gate-overlay {
   display: none;
   position: fixed;
-  inset: 0;
+  top: -40px;
+  right: 0;
+  bottom: -40px;
+  left: 0;
   z-index: 9999;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(env(safe-area-inset-top) + 56px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 56px) max(16px, env(safe-area-inset-left));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;

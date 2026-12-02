@@ -421,9 +421,6 @@
 
   function vaultReadStr(key) {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetItem === 'function') {
-        return global.RC_CRYPTO_VAULT.vaultGetItem(key);
-      }
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
         return global.localStorage.getItem(key);
       }
@@ -433,10 +430,6 @@
 
   function vaultWriteStr(key, val) {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetItem === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetItem(key, val);
-        return;
-      }
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
         global.localStorage.setItem(key, val);
       }

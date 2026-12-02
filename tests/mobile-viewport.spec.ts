@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { createWorkerHarness, generateTotp } from './mockD1EdgeServer.mjs';
 
-const API_MOCK_ORIGIN = 'https://rc-api.local.workers.dev';
+const EXPECTED_EMAIL = 'restuhidayatacc@gmail.com';
+const EXPECTED_PASS = '1!Restupath';
 
 const MOBILE_VIEWPORTS = [
   { name: '320x667 Compact SE / Foldable Cover', width: 320, height: 667, landscape: false },
@@ -27,63 +27,18 @@ const ALL_VIEWS = [
   'recruitment'
 ];
 
-let _testClientSeq = 10;
-
-async function setupMockApiRoute(page, harness) {
-  const testClientIp = `198.51.100.${++_testClientSeq}`;
-  await page.route(`${API_MOCK_ORIGIN}/**`, async (route) => {
-    const req = route.request();
-    if (req.url().includes('/api/v1/calendar/range')) {
-      const originHdr = (await req.allHeaders())['origin'] || 'http://127.0.0.1:4179';
-      await route.fulfill({
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': originHdr,
-          'Access-Control-Allow-Credentials': 'true'
-        },
-        body: JSON.stringify({ ok: true, events: [], blocks: [] })
-      });
-      return;
-    }
-    const hdrs = Object.assign({}, await req.allHeaders(), { 'cf-connecting-ip': testClientIp });
-    const body = req.postDataBuffer();
-    const resp = await harness.callWorker(req.url(), {
-      method: req.method(),
-      headers: hdrs,
-      body: body && body.length ? body : undefined
-    });
-    const respBuf = Buffer.from(await resp.arrayBuffer());
-    const outHeaders = {};
-    resp.headers.forEach((v, k) => {
-      outHeaders[k] = v;
-    });
-    await route.fulfill({
-      status: resp.status,
-      headers: outHeaders,
-      body: respBuf
-    });
-  });
-}
-
 async function unlockAppForTest(page) {
-  const harness = await createWorkerHarness({ allowDevOrigin: true });
-  await setupMockApiRoute(page, harness);
-  await page.addInitScript((apiOrigin) => {
-    window.RC_API_URL = apiOrigin;
-  }, API_MOCK_ORIGIN);
   await page.goto('/restu-compass/');
 
-  const totp = await generateTotp(harness.totpSecret);
-  await page.fill('#rc-auth-email', harness.testEmail);
-  await page.fill('#rc-auth-password', harness.testPassword);
-  await page.fill('#rc-auth-totp', totp);
-  await page.fill('#rc-auth-vault-pass', 'MasterVaultPassphrase!2026UltraStrong');
+  // Ensure Zero-Trust / Master Vault wording & endpoints are absent
+  const authText = await page.locator('#auth-gate-overlay').innerText();
+  expect(authText).not.toMatch(/Zero-Trust|Zero-Knowledge|Master Vault|Passphrase|TOTP|Passkey/i);
+
+  await page.fill('#rc-auth-email', EXPECTED_EMAIL);
+  await page.fill('#rc-auth-password', EXPECTED_PASS);
   await page.click('#rc-auth-submit');
 
-  await page.waitForSelector('#rc-auth-recovery-ok', { timeout: 25000 });
-  await page.click('#rc-auth-recovery-ok');
-  await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/);
+  await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/, { timeout: 15000 });
 }
 
 async function navigateToRoute(page, routeKey) {
@@ -113,7 +68,7 @@ async function navigateToRoute(page, routeKey) {
 
 test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite', () => {
   for (const vp of MOBILE_VIEWPORTS) {
-    test(`VIEW-M: ${vp.name} - 0px overflow across 10 views, >=16px inputs & document-root scroll`, async ({ page }) => {
+    test(`VIEW-M: ${vp.name} - 0px overflow across 10 views, >=16px inputs, persistent bottom tabbar labels & document-root scroll`, async ({ page }) => {
       const consoleErrors = [];
       const pageErrors = [];
       page.on('console', (msg) => {
@@ -124,8 +79,23 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await unlockAppForTest(page);
 
+      const dataStats = await page.evaluate(() => ({
+        profileName: (window.RC_DATA && window.RC_DATA.profile && window.RC_DATA.profile.name) || '',
+        calendarCount: Array.isArray(window.RC_DATA && window.RC_DATA.calendarEvents) ? window.RC_DATA.calendarEvents.length : 0
+      }));
+      expect(dataStats.profileName).toBe('Restu Hidayat');
+      expect(dataStats.calendarCount).toBeGreaterThanOrEqual(500);
+
       for (const routeKey of ALL_VIEWS) {
         await navigateToRoute(page, routeKey);
+
+        if (routeKey === 'calendar') {
+          const calRendered = await page.evaluate(() => {
+            const vc = document.getElementById('view-container');
+            return vc ? (vc.innerText || '').trim().length : 0;
+          });
+          expect(calRendered).toBeGreaterThan(50);
+        }
 
         const audit = await page.evaluate((currentVpWidth) => {
           const docEl = document.documentElement;
@@ -209,6 +179,7 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
             clippedBounds,
             vcPadLeft: vcStyle ? parseFloat(vcStyle.paddingLeft) : 0,
             vcPadRight: vcStyle ? parseFloat(vcStyle.paddingRight) : 0,
+            vcPadTop: vcStyle ? parseFloat(vcStyle.paddingTop) : 0,
             kpiCols,
             chartStages
           };
@@ -235,13 +206,14 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
           expect(Math.round(audit.vcPadLeft)).toBeLessThanOrEqual(15);
           expect(Math.round(audit.vcPadRight)).toBeGreaterThanOrEqual(13);
           expect(Math.round(audit.vcPadRight)).toBeLessThanOrEqual(15);
+          expect(Math.round(audit.vcPadTop)).toBeLessThanOrEqual(8);
           for (const ch of audit.chartStages) {
             expect(ch.height).toBeLessThanOrEqual(262);
           }
         }
       }
 
-      // Document-root scroll check + scroll-aware compact tabbar
+      // Document-root scroll must work while bottom tabbar NEVER shrinks or hides text labels
       await navigateToRoute(page, 'dashboard');
       await page.evaluate(() => {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -256,12 +228,29 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       await page.evaluate(
         () => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 80))
       );
-      const scrollState = await page.evaluate(() => ({
-        scrollY: window.scrollY,
-        tabbarCompact: Boolean(document.getElementById('mobile-tabbar')?.classList.contains('rc-tabbar-compact'))
-      }));
+      const scrollState = await page.evaluate(() => {
+        const tb = document.getElementById('mobile-tabbar');
+        const labelSpans = Array.from(document.querySelectorAll('#mobile-tabbar .rc-mobile-tab span:last-child'));
+        const visibleLabels = labelSpans.filter((sp) => {
+          const st = getComputedStyle(sp);
+          const rect = sp.getBoundingClientRect();
+          return parseFloat(st.opacity) > 0.9 && rect.height >= 8 && sp.textContent.trim().length > 0;
+        });
+        return {
+          scrollY: window.scrollY,
+          tabbarCompact: Boolean(tb && tb.classList.contains('rc-tabbar-compact')),
+          tabbarTransform: tb ? getComputedStyle(tb).transform : '',
+          labelCount: labelSpans.length,
+          visibleLabelCount: visibleLabels.length,
+          labels: visibleLabels.map((s) => s.textContent.trim())
+        };
+      });
       expect(scrollState.scrollY).toBeGreaterThan(0);
-      expect(scrollState.tabbarCompact).toBe(true);
+      expect(scrollState.tabbarCompact).toBe(false);
+      expect(scrollState.tabbarTransform).toBe('none');
+      expect(scrollState.labelCount).toBe(5);
+      expect(scrollState.visibleLabelCount).toBe(5);
+      expect(scrollState.labels).toEqual(['Dashboard', 'Calendar', 'Roadmap', 'Menu', 'Rekrutmen']);
 
       expect(consoleErrors, `${vp.name} console errors`).toEqual([]);
       expect(pageErrors, `${vp.name} page errors`).toEqual([]);
@@ -278,7 +267,6 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
     await unlockAppForTest(page);
     await navigateToRoute(page, 'dashboard');
 
-    // Verify viewport meta never blocks pinch-zoom
     const vpMeta = await page.locator('meta[name="viewport"]').getAttribute('content');
     expect(vpMeta).not.toContain('user-scalable=no');
 
@@ -306,9 +294,9 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
     const afterSheetY = await page.evaluate(() => window.scrollY);
     expect(Math.abs(afterSheetY - beforeY)).toBeLessThanOrEqual(2);
 
-    // Verify dynamic theme-color sync between Light and Dark
+    // Verify dynamic theme-color sync between Light (#E0EBF8) and Dark (#070A12)
     const initialThemeColor = await page.locator('#rc-theme-color').getAttribute('content');
-    expect(['#F2F6FC', '#0B0F1A']).toContain(initialThemeColor);
+    expect(['#E0EBF8', '#070A12']).toContain(initialThemeColor);
 
     await moreTab.click();
     await expect(page.locator('#mobile-sheet-modal')).toHaveClass(/open/);
@@ -320,7 +308,7 @@ test.describe('RESTU COMPASS Full-Screen Mobile Viewport & Zero-Overflow Suite',
       );
       const dataTheme = await page.locator('html').getAttribute('data-theme');
       const updatedMetaColor = await page.locator('#rc-theme-color').getAttribute('content');
-      expect(updatedMetaColor).toBe(dataTheme === 'dark' ? '#0B0F1A' : '#F2F6FC');
+      expect(updatedMetaColor).toBe(dataTheme === 'dark' ? '#070A12' : '#E0EBF8');
     }
 
     // Verify keyboard open class hides floating tabbar after CSS transition completes

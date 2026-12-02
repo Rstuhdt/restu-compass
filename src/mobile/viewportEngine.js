@@ -72,7 +72,7 @@
 
   function syncThemeColor(theme) {
     var t = theme === 'dark' ? 'dark' : 'light';
-    var color = t === 'dark' ? '#0B0F1A' : '#F2F6FC';
+    var color = t === 'dark' ? '#070A12' : '#E0EBF8';
     var meta = document.getElementById('rc-theme-color') || document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', color);
@@ -80,12 +80,11 @@
     return color;
   }
 
-  function setCompactTabbar(compact) {
+  function setCompactTabbar() {
     var tabbar = document.getElementById('mobile-tabbar');
-    var next = Boolean(compact) && isMobileViewport() && !_keyboardOpen && !_isLocked;
-    _isCompactTabbar = next;
+    _isCompactTabbar = false;
     if (tabbar) {
-      tabbar.classList.toggle('rc-tabbar-compact', next);
+      tabbar.classList.remove('rc-tabbar-compact');
     }
   }
 
@@ -156,13 +155,7 @@
     );
     var delta = curY - _lastScrollY;
 
-    if (curY <= 24) {
-      if (_isCompactTabbar) setCompactTabbar(false);
-    } else if (curY > 48 && delta >= 10) {
-      if (!_isCompactTabbar) setCompactTabbar(true);
-    } else if (delta <= -8) {
-      if (_isCompactTabbar) setCompactTabbar(false);
-    }
+    if (_isCompactTabbar) setCompactTabbar(false);
     _lastScrollY = curY;
   }
 

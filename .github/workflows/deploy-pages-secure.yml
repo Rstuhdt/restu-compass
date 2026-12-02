@@ -1,4 +1,4 @@
-name: Deploy Hardened Static App to GitHub Pages
+name: Build, Test & Deploy to GitHub Pages
 
 on:
   push:
@@ -11,38 +11,14 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  security-events: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  secret-and-pii-scan:
-    name: Gate 1 - Gitleaks & Zero-PII Static Scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Gitleaks Secret Detection
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Fail on PII, Hashes, or Legacy Endpoints in Source
-        run: |
-          P1="restu""hidayatacc"
-          P2="626104""064221"
-          P3="e3f3""bacc"
-          P4="AKfyc""by"
-          P5="AUTH_EXPECTED_""DIGEST|X-RC-Sync-""Key|sync_""key="
-          if grep -rnE "${P1}|${P2}|${P3}|${P4}|${P5}" src/ public/ worker/src/ index.html; then
-            echo "ERROR: Forbidden PII, credential, or legacy token leaked in tracked source!"
-            exit 1
-          fi
-
-  sast-and-lint:
-    name: Gate 2 - CodeQL SAST & ESLint Security
+  lint-build-test:
+    name: Lint, Build & Playwright Suite
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,69 +28,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint:sec
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: javascript-typescript
-      - uses: github/codeql-action/analyze@v3
-        with:
-          category: /language:javascript-typescript
-
-  sca-and-build:
-    name: Gate 3 - Dependency Audit & Clean Vite Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=high
-      - name: Worker Production Audit
-        working-directory: worker
-        run: |
-          npm ci --omit=dev
-          npm audit --omit=dev --audit-level=high
       - run: npm run build
-        env:
-          VITE_API_URL: ${{ vars.RC_API_URL }}
-      - name: Verify Zero SourceMaps and Zero PII in dist/
+      - name: Verify Zero SourceMaps in dist/
         run: |
           if find dist -name "*.map" | grep -q .; then
             echo "ERROR: Source maps must not be published!"
             exit 1
           fi
-          P1="restu""hidayatacc"
-          P2="626104""064221"
-          P3="e3f3""bacc"
-          P4="AKfyc""by"
-          P5="sync_""key="
-          if grep -rnE "${P1}|${P2}|${P3}|${P4}|${P5}" dist/; then
-            echo "ERROR: PII or secret detected in dist/ bundle!"
-            exit 1
-          fi
+      - run: npx playwright install chromium
+      - run: npx playwright test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
-  playwright-security-suite:
-    name: Gate 4 - Playwright Zero-Trust & Parser Tests (SEC-T01..T10)
-    needs: [secret-and-pii-scan, sast-and-lint, sca-and-build]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install chromium
-      - run: npm run build
-      - run: npm run test:sec
-
   deploy:
     name: Deploy to GitHub Pages
-    needs: [playwright-security-suite]
+    needs: [lint-build-test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:

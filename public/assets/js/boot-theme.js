@@ -56,7 +56,13 @@
   docEl.setAttribute('data-theme', theme);
   var themeMeta = document.getElementById('rc-theme-color') || document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', theme === 'dark' ? '#0B0F1A' : '#F2F6FC');
+    themeMeta.setAttribute('content', theme === 'dark' ? '#070A12' : '#E0EBF8');
   }
-  docEl.classList.add('rc-auth-locked');
+  try {
+    if (!(window.sessionStorage && window.sessionStorage.getItem('rc_auth_session_v1') === 'verified')) {
+      docEl.classList.add('rc-auth-locked');
+    }
+  } catch (_) {
+    docEl.classList.add('rc-auth-locked');
+  }
 })();

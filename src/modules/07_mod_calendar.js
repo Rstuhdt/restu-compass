@@ -647,8 +647,9 @@
       return global.RC_CAL_DB.getCustomEvents();
     }
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetJson === 'function') {
-        var list = global.RC_CRYPTO_VAULT.vaultGetJson(CUSTOM_EVENTS_KEY, []);
+      if (global.localStorage) {
+        var raw = global.localStorage.getItem(CUSTOM_EVENTS_KEY);
+        var list = raw ? (global.RC_SAFE_JSON ? global.RC_SAFE_JSON.safeJsonParse(raw, []) : JSON.parse(raw)) : [];
         return Array.isArray(list) ? list : [];
       }
     } catch (_) {}
@@ -657,8 +658,8 @@
 
   function saveCustomEvents(list) {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetJson === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetJson(CUSTOM_EVENTS_KEY, Array.isArray(list) ? list : []);
+      if (global.localStorage) {
+        global.localStorage.setItem(CUSTOM_EVENTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
       }
     } catch (_) {}
   }
@@ -1226,8 +1227,9 @@
      -------------------------------------------------------------------------- */
   function loadXlsxBatches() {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetJson === 'function') {
-        var v = global.RC_CRYPTO_VAULT.vaultGetJson(XLSX_BATCHES_KEY, []);
+      if (global.localStorage) {
+        var raw = global.localStorage.getItem(XLSX_BATCHES_KEY);
+        var v = raw ? (global.RC_SAFE_JSON ? global.RC_SAFE_JSON.safeJsonParse(raw, []) : JSON.parse(raw)) : [];
         return Array.isArray(v) ? v : [];
       }
     } catch (_) {}
@@ -1236,8 +1238,8 @@
 
   function saveXlsxBatches(list) {
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetJson === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetJson(XLSX_BATCHES_KEY, Array.isArray(list) ? list : []);
+      if (global.localStorage) {
+        global.localStorage.setItem(XLSX_BATCHES_KEY, JSON.stringify(Array.isArray(list) ? list : []));
       }
     } catch (err) {
       if (err && err.name === 'QuotaExceededError') {

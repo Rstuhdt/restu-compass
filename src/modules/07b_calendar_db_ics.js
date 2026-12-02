@@ -6,14 +6,13 @@
 (function (global) {
   'use strict';
 
-  var MAX_ICS_BYTES = 2 * 1024 * 1024;
-  var MAX_ICS_EVENTS = 2000;
+  var IDB_NAME = 'restu_compass_idb_v2';
   var CUSTOM_EVENTS_KEY = 'rc_custom_calendar_events_v1';
   var DELETED_EVENTS_KEY = 'rc_cal_deleted_event_ids_v1';
   var BACKLOG_KEY = 'rc_tb_backlog_tasks_v1';
   var POMO_KEY = 'rc_tb_pomo_state_v1';
   var FEED_META_KEY = 'rc_cal_feed_meta_v1';
-  var PENDING_OPS_STORE = 'rc_cal_pending_ops_v1';
+  var PENDING_OPS_KEY = 'rc_cal_pending_ops_v1';
 
   /* --------------------------------------------------------------------------
      Strict ISO Date Validator (Leap-Year Accurate: 2028-02-29 OK, 2027-02-29 No)
@@ -49,28 +48,8 @@
   /* ==========================================================================
      PART A: RFC 5545 ICS EXPORTER, PARSER & RRULE EXPANSION ENGINE (RC_ICS)
      ========================================================================== */
-  function stripICSControl(str) {
-    return String(str == null ? '' : str).replace(/[\x00-\x1F\x7F]/g, '').trim();
-  }
-
-  function stripHtmlTags(str) {
-    return String(str == null ? '' : str).replace(/<[^>]*>/g, '').trim();
-  }
-
-  function safeIcsUrl(rawUrl) {
-    if (!rawUrl) return '';
-    var cleaned = stripICSControl(rawUrl);
-    if (!cleaned) return '';
-    if (global.RC_SAFE_DOM && typeof global.RC_SAFE_DOM.sanitizeUrl === 'function') {
-      var res = global.RC_SAFE_DOM.sanitizeUrl(cleaned);
-      return (res && res !== '#') ? stripICSControl(res) : '';
-    }
-    return /^https?:\/\//i.test(cleaned) ? cleaned : '';
-  }
-
   function escICS(str) {
     return String(str == null ? '' : str)
-      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
       .replace(/\\/g, '\\\\')
       .replace(/\r\n|\r|\n/g, '\\n')
       .replace(/;/g, '\\;')
@@ -83,6 +62,22 @@
       .replace(/\\,/g, ',')
       .replace(/\\;/g, ';')
       .replace(/\\\\/g, '\\');
+  }
+
+  function sanitizeIcsText(str) {
+    return String(str == null ? '' : str)
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<[^>]+>/g, '');
+  }
+
+  function sanitizeIcsUrl(rawUrl) {
+    var clean = String(rawUrl || '').replace(/[\r\n\u0000-\u001f\u007f]+/g, '').trim();
+    if (!clean) return '';
+    if (global.RC_SAFE_DOM && typeof global.RC_SAFE_DOM.sanitizeUrl === 'function') {
+      var safe = global.RC_SAFE_DOM.sanitizeUrl(clean, { emptyOnInvalid: true });
+      return /^https?:\/\//i.test(safe) ? safe : '';
+    }
+    return /^https?:\/\//i.test(clean) ? clean : '';
   }
 
   function utf8Len(s) {
@@ -163,7 +158,7 @@
       var iso = String(ev.event_date || ev.date || '').slice(0, 10);
       if (!isValidIsoDate(iso)) return;
       var evId = ev.event_id || ev.id || ('EV-' + idx);
-      var uid = stripICSControl(ev.ics_uid || ev.icsUid || ('rc-ev-' + evId + '@restucompass.app')).replace(/[;,:]/g, '-');
+      var uid = ev.ics_uid || ev.icsUid || ('rc-ev-' + evId + '@restucompass.app');
       var dateStr = iso.replace(/-/g, '');
 
       var hasExplicitTime = ev.is_all_day === 0 && Number.isFinite(Number(ev.start_minute));
@@ -208,10 +203,8 @@
       if (fullDesc) lines.push('DESCRIPTION:' + escICS(fullDesc));
       if (ev.location) lines.push('LOCATION:' + escICS(ev.location));
       if (ev.category) lines.push('CATEGORIES:' + escICS(ev.category));
-      if (ev.url) {
-        var safeEvUrl = safeIcsUrl(ev.url);
-        if (safeEvUrl) lines.push('URL:' + safeEvUrl);
-      }
+      var safeEvUrl = sanitizeIcsUrl(ev.url);
+      if (safeEvUrl) lines.push('URL:' + safeEvUrl);
       lines.push('STATUS:CONFIRMED');
 
       var alarmMin = ev.alarm_minutes_before !== undefined ? Number(ev.alarm_minutes_before) : 1440;
@@ -231,7 +224,7 @@
       if (!isValidIsoDate(iso)) return;
       var dateStr = iso.replace(/-/g, '');
       var tbId = tb.block_id || tb.id || ('TB-' + idx);
-      var uid = stripICSControl(tb.ics_uid || tb.icsUid || ('rc-tb-' + tbId + '@restucompass.app')).replace(/[;,:]/g, '-');
+      var uid = tb.ics_uid || tb.icsUid || ('rc-tb-' + tbId + '@restucompass.app');
       var startMin = tb.start_minute != null ? Number(tb.start_minute) : (tb.startMinute != null ? Number(tb.startMinute) : 540);
       var durMin = tb.duration_minutes != null ? Number(tb.duration_minutes) : (tb.durationMinutes != null ? Number(tb.durationMinutes) : (tb.durationMin != null ? Number(tb.durationMin) : 60));
       var endMin = Math.min(1380, startMin + Math.max(15, durMin));
@@ -356,15 +349,8 @@
 
   function parseICS(rawText, opts) {
     var options = opts || {};
-    var srcText = String(rawText || '');
-    if (srcText.length > MAX_ICS_BYTES) {
-      throw new Error('Ukuran file .ics melebihi batas maksimal 2 MB.');
-    }
-    var unfolded = srcText.replace(/\r?\n[ \t]/g, '');
+    var unfolded = String(rawText || '').replace(/\r?\n[ \t]/g, '');
     var rawLines = unfolded.split(/\r?\n/);
-    if (rawLines.length > 100000) {
-      throw new Error('Jumlah baris file .ics melebihi batas aman.');
-    }
     var rawEvents = [];
     var cur = null;
     var inAlarm = false;
@@ -384,9 +370,6 @@
       if (line === 'END:VEVENT' && cur) {
         if (cur.title && cur.event_date && isValidIsoDate(cur.event_date)) {
           rawEvents.push(cur);
-          if (rawEvents.length > MAX_ICS_EVENTS) {
-            throw new Error('Jumlah VEVENT dalam file .ics melebihi batas maksimal 2.000 agenda.');
-          }
         }
         cur = null;
         continue;
@@ -399,13 +382,13 @@
       var val = line.slice(colonIdx + 1);
       var propName = propPart.split(';')[0].toUpperCase();
 
-      if (propName === 'UID') cur.ics_uid = stripICSControl(val);
-      else if (propName === 'SUMMARY') cur.title = stripHtmlTags(unescICS(val));
-      else if (propName === 'DESCRIPTION') cur.description = stripHtmlTags(unescICS(val));
-      else if (propName === 'LOCATION') cur.location = stripHtmlTags(unescICS(val));
-      else if (propName === 'CATEGORIES') cur.category = stripHtmlTags(unescICS(val)).split(',')[0].trim();
-      else if (propName === 'URL') cur.url = safeIcsUrl(val);
-      else if (propName === 'RRULE') cur.rrule = stripICSControl(val);
+      if (propName === 'UID') cur.ics_uid = val.trim();
+      else if (propName === 'SUMMARY') cur.title = sanitizeIcsText(unescICS(val)).trim();
+      else if (propName === 'DESCRIPTION') cur.description = sanitizeIcsText(unescICS(val)).trim();
+      else if (propName === 'LOCATION') cur.location = sanitizeIcsText(unescICS(val)).trim();
+      else if (propName === 'CATEGORIES') cur.category = sanitizeIcsText(unescICS(val)).split(',')[0].trim();
+      else if (propName === 'URL') cur.url = sanitizeIcsUrl(val);
+      else if (propName === 'RRULE') cur.rrule = val.trim();
       else if (propName === 'SEQUENCE') cur.ics_sequence = parseInt(val.trim(), 10) || 0;
       else if (propName === 'DTSTART' || propName === 'DTEND') {
         var parsed = parseICSDate(val.trim());
@@ -423,7 +406,6 @@
 
     var finalEvents = [];
     rawEvents.forEach(function (ev, idx) {
-      if (finalEvents.length >= MAX_ICS_EVENTS) return;
       if (ev.is_all_day === 0 && ev._endParsed && ev._endParsed.minuteOfDay != null && ev.start_minute != null) {
         var diff = ev._endParsed.minuteOfDay - ev.start_minute;
         if (diff <= 0 && ev._endParsed.isoDate > ev.event_date) diff += 1440;
@@ -439,10 +421,8 @@
       delete ev._endParsed;
 
       if (options.expandRRule !== false && ev.rrule) {
-        var expanded = expandRRuleEvent(ev, Math.min(options.maxOccurrences || 60, MAX_ICS_EVENTS - finalEvents.length));
-        expanded.forEach(function (item) {
-          if (finalEvents.length < MAX_ICS_EVENTS) finalEvents.push(item);
-        });
+        var expanded = expandRRuleEvent(ev, options.maxOccurrences || 60);
+        expanded.forEach(function (item) { finalEvents.push(item); });
       } else {
         finalEvents.push(ev);
       }
@@ -508,79 +488,103 @@
   }
 
   function lsReadJson(key, fallback) {
+    if (!hasLS()) return fallback;
     try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultGetJson === 'function') {
-        return global.RC_CRYPTO_VAULT.vaultGetJson(key, fallback);
-      }
-      if (key === 'rc_cloud_device_id_v1' && hasLS()) {
-        var raw = global.localStorage.getItem(key);
-        if (!raw) return fallback;
-        var parsed = RC_SAFE_JSON.safeJsonParse(raw);
-        return parsed !== undefined ? parsed : fallback;
-      }
-    } catch (_) {}
-    return fallback;
+      var raw = global.localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed !== undefined ? parsed : fallback;
+    } catch (_) {
+      return fallback;
+    }
   }
 
   function lsWriteJson(key, val) {
-    try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetJson === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetJson(key, val);
-        return;
+    if (!hasLS()) return;
+    try { global.localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  var _idbConn = null;
+  function openIdb() {
+    if (_idbConn) return Promise.resolve(_idbConn);
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      try {
+        var req = indexedDB.open(IDB_NAME);
+        req.onupgradeneeded = function (e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', { keyPath: 'key' });
+          if (!db.objectStoreNames.contains('outbox_queue')) db.createObjectStore('outbox_queue', { keyPath: 'mutation_id' });
+          if (!db.objectStoreNames.contains('sync_meta')) db.createObjectStore('sync_meta', { keyPath: 'key' });
+        };
+        req.onsuccess = function (e) {
+          _idbConn = e.target.result;
+          resolve(_idbConn);
+        };
+        req.onerror = function () { resolve(null); };
+      } catch (_) {
+        resolve(null);
       }
-      if (key === 'rc_cloud_device_id_v1' && hasLS()) {
-        global.localStorage.setItem(key, JSON.stringify(val));
-      }
-    } catch (_) {}
+    });
   }
 
   function writeIdbRecord(table, pk, dataObj, deletedAt) {
-    try {
-      if (global.RC_CRYPTO_VAULT && typeof global.RC_CRYPTO_VAULT.vaultSetJson === 'function') {
-        global.RC_CRYPTO_VAULT.vaultSetJson('cal_rec:' + table + ':' + pk, {
-          key: table + ':' + pk,
-          table: table,
-          pk: pk,
-          updated_at: (dataObj && Number(dataObj.updated_at || dataObj.updatedAt)) || Date.now(),
-          deleted_at: deletedAt || null,
-          data: dataObj
-        });
-        return Promise.resolve(true);
-      }
-    } catch (_) {}
-    return Promise.resolve(false);
+    return openIdb().then(function (db) {
+      if (!db || !db.objectStoreNames.contains('records')) return;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('records', 'readwrite');
+          tx.objectStore('records').put({
+            key: table + ':' + pk,
+            table: table,
+            pk: pk,
+            updated_at: (dataObj && Number(dataObj.updated_at || dataObj.updatedAt)) || Date.now(),
+            deleted_at: deletedAt || null,
+            data: dataObj
+          });
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    });
   }
 
   function putIdbOutbox(entry) {
-    if (!entry || !entry.mutation_id) return Promise.resolve(false);
-    try {
-      var box = lsReadJson('cal_idb_outbox_v3', Object.create(null));
-      if (!box || typeof box !== 'object' || Array.isArray(box)) box = Object.create(null);
-      box[entry.mutation_id] = entry;
-      lsWriteJson('cal_idb_outbox_v3', box);
-      return Promise.resolve(true);
-    } catch (_) {
-      return Promise.resolve(false);
-    }
+    return openIdb().then(function (db) {
+      if (!db || !db.objectStoreNames.contains('outbox_queue')) return;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('outbox_queue', 'readwrite');
+          tx.objectStore('outbox_queue').put(entry);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
   }
 
   function deleteIdbOutbox(mutationId) {
     if (!mutationId) return Promise.resolve();
-    try {
-      var box = lsReadJson('cal_idb_outbox_v3', Object.create(null));
-      if (box && typeof box === 'object' && Object.prototype.hasOwnProperty.call(box, mutationId)) {
-        delete box[mutationId];
-        lsWriteJson('cal_idb_outbox_v3', box);
-      }
-    } catch (_) {}
-    return Promise.resolve(true);
+    return openIdb().then(function (db) {
+      if (!db || !db.objectStoreNames.contains('outbox_queue')) return;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('outbox_queue', 'readwrite');
+          tx.objectStore('outbox_queue').delete(mutationId);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
   }
 
   function getCloudConfig() {
     if (global.RC_SYNC && typeof global.RC_SYNC.getConfig === 'function') {
       return global.RC_SYNC.getConfig() || {};
     }
-    return {};
+    return lsReadJson('rc_cloud_sync_config_v1', {}) || {};
   }
 
   function getDeviceId() {
@@ -592,36 +596,320 @@
 
   function isCloudReady() {
     var cfg = getCloudConfig();
-    var hasJwt = Boolean(global.RC_AUTH_CLIENT && typeof global.RC_AUTH_CLIENT.isAuthenticated === 'function' && global.RC_AUTH_CLIENT.isAuthenticated());
-    return Boolean(cfg && cfg.apiUrl && hasJwt);
+    return !!(cfg && cfg.apiUrl && cfg.syncKey && cfg.syncKey.length >= 24);
+  }
+
+  function parseGasJson(res) {
+    return res.text().then(function (txt) {
+      var data = {};
+      try { data = JSON.parse(txt); } catch (_) { data = { ok: false, error: 'HTTP ' + res.status }; }
+      if (!res.ok || (data && data.ok === false)) {
+        var err = new Error((data && data.error) || ('HTTP ' + res.status));
+        err.status = (data && data.status) || res.status || 400;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    });
+  }
+
+  function gasApiRequest(method, path, body) {
+    var cfg = getCloudConfig();
+    var base = String(cfg.apiUrl || '').replace(/\/+$/, '');
+    var wsId = cfg.workspaceId || 'ws_restu_hidayat_2026';
+    var syncKey = cfg.syncKey || '';
+    var devId = getDeviceId();
+
+    function gGet(action, extra) {
+      var u = base + '?action=' + encodeURIComponent(action) +
+        '&workspace_id=' + encodeURIComponent(wsId) +
+        '&sync_key=' + encodeURIComponent(syncKey) +
+        '&device_id=' + encodeURIComponent(devId) +
+        (extra || '');
+      return fetch(u, { method: 'GET', redirect: 'follow' }).then(parseGasJson);
+    }
+
+    function gPost(action, payload) {
+      var pkt = Object.assign({
+        action: action,
+        workspace_id: wsId,
+        sync_key: syncKey,
+        device_id: devId,
+        device_name: typeof navigator !== 'undefined' && /Mobi|iPhone|Android/i.test(navigator.userAgent || '') ? 'Mobile PWA' : 'Desktop Browser',
+        device_type: typeof navigator !== 'undefined' && /Mobi|iPhone|Android/i.test(navigator.userAgent || '') ? 'mobile' : 'desktop'
+      }, payload || {});
+      return fetch(base, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(pkt)
+      }).then(parseGasJson).then(function (res) {
+        if (res && Array.isArray(res.conflicts) && res.conflicts.length > 0 && (!res.accepted || res.accepted.length === 0)) {
+          var cErr = new Error(res.conflicts[0].reason || 'stale_timestamp');
+          cErr.status = 409;
+          cErr.data = res.conflicts[0];
+          throw cErr;
+        }
+        return res;
+      });
+    }
+
+    var cleanPath = String(path || '').split('?')[0];
+    var nowTs = Date.now();
+
+    if (cleanPath === '/api/v1/calendar/range' && method === 'GET') {
+      return Promise.all([gGet('snapshot'), gGet('pull', '&since=0')]).then(function (pair) {
+        var snap = (pair[0] && pair[0].snapshot) || {};
+        var deltas = (pair[1] && pair[1].deltas) || [];
+        var delBlocks = [];
+        var delEvents = [];
+        deltas.forEach(function (d) {
+          if (!d || d.op !== 'DELETE') return;
+          if (d.table === 'timebox_blocks') delBlocks.push({ block_id: d.pk, deleted_at: (d.data && d.data.deleted_at) || d.created_at });
+          if (d.table === 'calendar_events' || d.table === 'custom_calendar_events') {
+            delEvents.push({ event_id: d.pk, deleted_at: (d.data && d.data.deleted_at) || d.created_at });
+          }
+        });
+        var ev1 = Array.isArray(snap.calendar_events) ? snap.calendar_events : [];
+        var ev2 = Array.isArray(snap.custom_calendar_events) ? snap.custom_calendar_events : [];
+        var seenEv = {};
+        var combinedEv = [];
+        ev1.concat(ev2).forEach(function (ev) {
+          var eid = ev && (ev.event_id || ev.id);
+          if (eid && !seenEv[eid]) { seenEv[eid] = true; combinedEv.push(ev); }
+        });
+        return {
+          ok: true,
+          events: combinedEv,
+          blocks: Array.isArray(snap.timebox_blocks) ? snap.timebox_blocks : [],
+          backlog: Array.isArray(snap.timebox_backlog_tasks) ? snap.timebox_backlog_tasks : [],
+          pomodoro: Array.isArray(snap.pomodoro_sessions) ? snap.pomodoro_sessions : [],
+          deleted_blocks: delBlocks,
+          deleted_events: delEvents,
+          feed_token: '',
+          server_time_ms: (pair[0] && pair[0].server_time_ms) || nowTs
+        };
+      });
+    }
+
+    if (cleanPath === '/api/v1/timebox/blocks' && method === 'POST') {
+      var tbData = Object.assign({}, body || {}, {
+        block_id: (body && (body.block_id || body.id)) || ('TB-' + nowTs),
+        ics_uid: (body && body.ics_uid) || ('rc-tb-' + ((body && (body.block_id || body.id)) || nowTs) + '@restucompass.app')
+      });
+      var mutsPost = [{
+        mutation_id: 'gas_tb_' + nowTs + '_' + Math.random().toString(36).slice(2, 5),
+        table: 'timebox_blocks',
+        pk: tbData.block_id,
+        op: 'UPSERT',
+        updated_at: Number(tbData.updated_at) || nowTs,
+        data: tbData
+      }];
+      return gPost('push', { mutations: mutsPost }).then(function (r) {
+        return { ok: true, block: tbData, cursor: r.new_cursor, server_time_ms: r.server_time_ms || nowTs };
+      });
+    }
+
+    if (cleanPath.indexOf('/api/v1/timebox/blocks/') === 0 && cleanPath !== '/api/v1/timebox/blocks/batch') {
+      var bid = decodeURIComponent(cleanPath.slice('/api/v1/timebox/blocks/'.length));
+      if (method === 'PATCH') {
+        var patchObj = Object.assign({}, body || {}, { block_id: bid, deleted_at: null });
+        return gPost('push', {
+          mutations: [{
+            mutation_id: 'gas_tbp_' + nowTs,
+            table: 'timebox_blocks',
+            pk: bid,
+            op: 'UPSERT',
+            updated_at: (body && body.restore) ? nowTs : (Number(body && body.updated_at) || nowTs),
+            data: patchObj
+          }]
+        }).then(function (r) { return { ok: true, block: patchObj, cursor: r.new_cursor }; });
+      }
+      if (method === 'DELETE') {
+        return gPost('push', {
+          mutations: [{
+            mutation_id: 'gas_tbd_' + nowTs,
+            table: 'timebox_blocks',
+            pk: bid,
+            op: 'DELETE',
+            updated_at: nowTs,
+            deleted_at: nowTs,
+            data: { block_id: bid, deleted_at: nowTs }
+          }]
+        }).then(function (r) { return { ok: true, deleted_block_id: bid, cursor: r.new_cursor }; });
+      }
+    }
+
+    if (cleanPath === '/api/v1/timebox/blocks/batch' && method === 'POST') {
+      var blks = Array.isArray(body && body.blocks) ? body.blocks : [];
+      var prepMuts = (body && body.replace_date)
+        ? gGet('snapshot').then(function (sRes) {
+            var oldRows = (sRes && sRes.snapshot && Array.isArray(sRes.snapshot.timebox_blocks)) ? sRes.snapshot.timebox_blocks : [];
+            var muts = [];
+            oldRows.forEach(function (ob) {
+              if (ob && ob.block_date === body.replace_date) {
+                muts.push({
+                  mutation_id: 'gas_del_' + nowTs + '_' + ob.block_id,
+                  table: 'timebox_blocks',
+                  pk: ob.block_id,
+                  op: 'DELETE',
+                  updated_at: nowTs,
+                  deleted_at: nowTs,
+                  data: { block_id: ob.block_id, deleted_at: nowTs }
+                });
+              }
+            });
+            return muts;
+          })
+        : Promise.resolve([]);
+      return prepMuts.then(function (muts) {
+        blks.forEach(function (b, idx) {
+          var bid2 = b.block_id || b.id || ('TB-' + nowTs + '-' + idx);
+          muts.push({
+            mutation_id: 'gas_bat_' + nowTs + '_' + idx,
+            table: 'timebox_blocks',
+            pk: bid2,
+            op: 'UPSERT',
+            updated_at: Number(b.updated_at) || nowTs,
+            data: Object.assign({}, b, { block_id: bid2 })
+          });
+        });
+        return gPost('push', { mutations: muts }).then(function (r) {
+          return { ok: true, saved_count: blks.length, blocks: blks, cursor: r.new_cursor };
+        });
+      });
+    }
+
+    if (cleanPath === '/api/v1/calendar/events' && method === 'POST') {
+      var eidNew = (body && (body.event_id || body.id)) || ('CAL-USR-' + nowTs);
+      var evObj = Object.assign({}, body || {}, { event_id: eidNew });
+      return gPost('push', {
+        mutations: [{
+          mutation_id: 'gas_ev_' + nowTs,
+          table: 'calendar_events',
+          pk: eidNew,
+          op: 'UPSERT',
+          updated_at: Number(evObj.updated_at || evObj.updatedAt) || nowTs,
+          data: evObj
+        }]
+      }).then(function (r) { return { ok: true, event: evObj, cursor: r.new_cursor }; });
+    }
+
+    if (cleanPath.indexOf('/api/v1/calendar/events/') === 0) {
+      var evIdTarget = decodeURIComponent(cleanPath.slice('/api/v1/calendar/events/'.length));
+      var isDelEv = method === 'DELETE';
+      return gPost('push', {
+        mutations: [{
+          mutation_id: 'gas_evop_' + nowTs,
+          table: 'calendar_events',
+          pk: evIdTarget,
+          op: isDelEv ? 'DELETE' : 'UPSERT',
+          updated_at: nowTs,
+          deleted_at: isDelEv ? nowTs : null,
+          data: Object.assign({}, body || {}, { event_id: evIdTarget })
+        }]
+      });
+    }
+
+    if (cleanPath === '/api/v1/timebox/backlog' && method === 'POST') {
+      var actBl = String((body && body.action) || 'upsert').toLowerCase() === 'delete' ? 'DELETE' : 'UPSERT';
+      var blList = Array.isArray(body && body.tasks) ? body.tasks : (body && body.task ? [body.task] : [body]);
+      var blMuts = blList.filter(Boolean).map(function (t, i) {
+        var tid = t.task_id || t.id || ('TASK-' + nowTs + '-' + i);
+        return {
+          mutation_id: 'gas_bl_' + nowTs + '_' + i,
+          table: 'timebox_backlog_tasks',
+          pk: tid,
+          op: actBl,
+          updated_at: Number(t.updated_at) || nowTs,
+          deleted_at: actBl === 'DELETE' ? nowTs : null,
+          data: Object.assign({}, t, { task_id: tid })
+        };
+      });
+      return gPost('push', { mutations: blMuts });
+    }
+
+    if (cleanPath === '/api/v1/timebox/pomodoro' && method === 'POST') {
+      var sid = (body && body.session_id) || ('POMO-' + nowTs);
+      return gPost('push', {
+        mutations: [{
+          mutation_id: 'gas_pom_' + nowTs,
+          table: 'pomodoro_sessions',
+          pk: sid,
+          op: 'UPSERT',
+          updated_at: nowTs,
+          data: Object.assign({}, body || {}, { session_id: sid })
+        }]
+      });
+    }
+
+    if (cleanPath === '/api/v1/calendar/ics/import' && method === 'POST') {
+      var impTarget = (body && body.target === 'timebox') ? 'timebox' : 'calendar';
+      var tblImp = impTarget === 'timebox' ? 'timebox_blocks' : 'calendar_events';
+      var impEvs = Array.isArray(body && body.events) ? body.events : [];
+      var impMuts = impEvs.map(function (ev, i) {
+        var pkImp = impTarget === 'timebox'
+          ? (ev.block_id || ('TB-ICS-' + nowTs + '-' + i))
+          : (ev.event_id || ('EV-ICS-' + nowTs + '-' + i));
+        return {
+          mutation_id: 'gas_ics_' + nowTs + '_' + i,
+          table: tblImp,
+          pk: pkImp,
+          op: 'UPSERT',
+          updated_at: nowTs,
+          data: Object.assign({}, ev, impTarget === 'timebox' ? {
+            block_id: pkImp,
+            block_date: ev.event_date,
+            start_minute: ev.start_minute != null ? Number(ev.start_minute) : 540,
+            duration_minutes: ev.duration_minutes != null ? Number(ev.duration_minutes) : 60,
+            category: ev.category || (body && body.default_category) || 'Kuliah'
+          } : {
+            event_id: pkImp,
+            origin_type: 'ics_import',
+            source: 'Import ICS',
+            category: ev.category || (body && body.default_category) || 'Kuliah'
+          })
+        };
+      });
+      return gPost('push', { mutations: impMuts });
+    }
+
+    if (cleanPath === '/api/v1/calendar/feed/rotate') {
+      return Promise.reject(new Error('Live WebCal Feed URL membutuhkan Cloudflare Workers (gunakan Export .ics untuk Google Sheets Backend)'));
+    }
+
+    return Promise.reject(new Error('Unsupported GAS action: ' + cleanPath));
   }
 
   function apiRequest(method, path, body) {
     var cfg = getCloudConfig();
-    if (!cfg || !cfg.apiUrl) {
-      return Promise.reject(new Error('Endpoint Zero-Trust API belum dikonfigurasi.'));
-    }
-    if (!global.RC_AUTH_CLIENT || !global.RC_AUTH_CLIENT.isAuthenticated()) {
-      return Promise.reject(new Error('Autentikasi Zero-Trust diperlukan.'));
+    if (!cfg || !cfg.apiUrl || !cfg.syncKey) {
+      return Promise.reject(new Error('Cloud Sync belum dipasangkan'));
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return Promise.reject(new Error('Offline'));
     }
+    if (cfg.adapter === 'gas') {
+      return gasApiRequest(method, path, body);
+    }
     var base = String(cfg.apiUrl).replace(/\/+$/, '');
     var opts = {
       method: method,
+      mode: 'cors',
       headers: {
         'Content-Type': 'application/json',
+        'X-RC-Workspace': cfg.workspaceId || 'ws_restu_hidayat_2026',
+        'X-RC-Sync-Key': cfg.syncKey,
         'X-RC-Device-ID': getDeviceId()
       }
     };
     if (body !== undefined && method !== 'GET') {
       opts.body = JSON.stringify(body);
     }
-    return global.RC_AUTH_CLIENT.authedFetch(base + path, opts).then(function (res) {
+    return fetch(base + path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) {
-          var err = new Error((data && data.error) || ('HTTP ' + res.status));
+          var err = new Error(data.error || ('HTTP ' + res.status));
           err.status = res.status;
           err.data = data;
           throw err;
@@ -633,12 +921,12 @@
 
   /* ---- Pending Outbox Queue (Survives Offline + Browser Reload) ---- */
   function getPendingOps() {
-    var list = lsReadJson(PENDING_OPS_STORE, []);
+    var list = lsReadJson(PENDING_OPS_KEY, []);
     return Array.isArray(list) ? list : [];
   }
 
   function savePendingOps(list) {
-    lsWriteJson(PENDING_OPS_STORE, Array.isArray(list) ? list : []);
+    lsWriteJson(PENDING_OPS_KEY, Array.isArray(list) ? list : []);
   }
 
   function enqueuePendingOp(method, path, body, table, pk, opType) {
@@ -1320,7 +1608,7 @@
           });
 
           if (changed) {
-            var exp = RC_SAFE_JSON.safeJsonParse(store.getSnap());
+            var exp = JSON.parse(store.getSnap());
             exp.state.timeboxBlocks = nextBlocks;
             _suppressRehydrateEvent = true;
             try { store.applySnap(exp); } finally { _suppressRehydrateEvent = false; }
@@ -1430,7 +1718,7 @@
       'box-shadow:0 12px 30px rgba(0,0,0,0.28)',
       'font-size:13px',
       'font-weight:500',
-      'max-width:92vw'
+      'max-width:calc(100% - 24px)'
     ].join(';');
 
     var txtSpan = document.createElement('span');

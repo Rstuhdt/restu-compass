@@ -21,8 +21,6 @@ if (typeof window !== 'undefined') {
 
 import './security/safeJson.js';
 import './security/safeDom.js';
-import './security/cryptoVault.js';
-import './security/authClient.js';
 
 import './modules/04_database.js';
 import './modules/05_store.js';

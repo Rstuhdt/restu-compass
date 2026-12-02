@@ -184,7 +184,12 @@ import { sha256 } from '@noble/hashes/sha2';
     try {
       var kek = await importWrappingKek(kekBytes);
       var aad = new TextEncoder().encode(metaPrefix || 'rc_dek_wrap_v1');
-      var plainBits = await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, additionalData: aad }, kek, ct);
+      var plainBits;
+      try {
+        plainBits = await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, additionalData: aad }, kek, ct);
+      } catch (_) {
+        throw new Error('Master Vault Passphrase salah. Periksa kembali huruf besar/kecil atau karakter.');
+      }
       return new Uint8Array(plainBits);
     } finally {
       zeroBytes(kekBytes);
@@ -243,6 +248,7 @@ import { sha256 } from '@noble/hashes/sha2';
     }
 
     var metaRecord = {
+      key: 'vault_header',
       id: 'vault_header',
       vaultSaltB64: saltB64,
       keyVersion: kVer,
@@ -250,7 +256,10 @@ import { sha256 } from '@noble/hashes/sha2';
       wrappedDekRecovery: wrappedRec,
       updatedAt: Date.now()
     };
-    await idbPutRaw('vault_meta', metaRecord);
+    var savedMeta = await idbPutRaw('vault_meta', metaRecord);
+    if (!savedMeta) {
+      throw new Error('Gagal menyimpan metadata Vault ke penyimpanan browser.');
+    }
 
     return {
       vaultSaltB64: saltB64,
@@ -267,7 +276,9 @@ import { sha256 } from '@noble/hashes/sha2';
     if (!chk.ok) throw new Error(chk.reason);
     if (!vaultMeta) {
       var metas = await idbGetAllRaw('vault_meta');
-      vaultMeta = (metas || []).find(function (m) { return m && m.id === 'vault_header'; }) || null;
+      vaultMeta = (metas || []).find(function (m) {
+        return m && (m.key === 'vault_header' || m.id === 'vault_header');
+      }) || null;
     }
     if (!vaultMeta || !vaultMeta.vaultSaltB64 || !vaultMeta.wrappedDekPassphrase) {
       throw new Error('VAULT_NOT_INITIALIZED');
@@ -342,6 +353,7 @@ import { sha256 } from '@noble/hashes/sha2';
         _activeVersion = nextV;
         _vaultSaltB64 = b64E(newSalt);
         await idbPutRaw('vault_meta', {
+          key: 'vault_header',
           id: 'vault_header',
           vaultSaltB64: _vaultSaltB64,
           keyVersion: nextV,
@@ -401,6 +413,15 @@ import { sha256 } from '@noble/hashes/sha2';
         _activeVersion = nextVer;
         _vaultSaltB64 = b64E(newSaltBytes);
         _unlocked = true;
+        await idbPutRaw('vault_meta', {
+          key: 'vault_header',
+          id: 'vault_header',
+          vaultSaltB64: _vaultSaltB64,
+          keyVersion: nextVer,
+          wrappedDekPassphrase: wrappedFresh,
+          wrappedDekRecovery: wrappedRec,
+          updatedAt: Date.now()
+        });
         return {
           ok: true,
           oldKeyVersion: curVer,

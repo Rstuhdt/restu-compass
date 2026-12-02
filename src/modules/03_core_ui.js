@@ -3017,7 +3017,9 @@
       return [];
     }).then(function (metaList) {
       existingMeta = Array.isArray(metaList) ? metaList : [];
-      var hasLocalVault = existingMeta.some(function (m) { return m && m.id === 'vault_header'; });
+      var hasLocalVault = existingMeta.some(function (m) {
+        return m && (m.key === 'vault_header' || m.id === 'vault_header');
+      });
 
       RC_SAFE_DOM.setSafeHtml(overlayEl, [
         '<section class="rc-auth-card" id="rc-auth-card" aria-labelledby="rc-auth-title">',
@@ -3053,8 +3055,9 @@
         '      </div>',
         '    </div>',
         '    <details style="font-size:11.5px;color:var(--label-secondary);">',
-        '      <summary style="cursor:pointer;">Endpoint Zero-Trust API (Opsional)</summary>',
+        '      <summary style="cursor:pointer;">Opsi Lanjutan &amp; Zero-Trust API (Opsional)</summary>',
         '      <input type="url" class="rc-auth-input" id="rc-auth-api-url" placeholder="https://rc-api.subdomain.workers.dev" value="' + escapeHtml(curApiUrl) + '" style="margin-top:6px;font-size:12px;" />',
+        (hasLocalVault ? '      <button type="button" class="apple-btn apple-btn-secondary apple-btn-sm" id="rc-auth-reset-local-btn" style="margin-top:8px;width:100%;justify-content:center;color:var(--apple-red);">Reset Vault Lokal di Browser Ini</button>' : ''),
         '    </details>',
         '    <div class="rc-auth-error" id="rc-auth-error" role="alert"></div>',
         '    <div id="rc-auth-recovery-wrap" style="display:none;padding:10px;border-radius:10px;background:var(--bg-surface-secondary);font-size:11.5px;"></div>',
@@ -3116,6 +3119,21 @@
           } catch (e) {
             showErr((e && e.message) || 'URL API harus HTTPS');
           }
+        });
+      }
+
+      var resetLocalBtn = document.getElementById('rc-auth-reset-local-btn');
+      if (resetLocalBtn && global.RC_CRYPTO_VAULT) {
+        var resetArmed = false;
+        resetLocalBtn.addEventListener('click', function () {
+          if (!resetArmed) {
+            resetArmed = true;
+            resetLocalBtn.textContent = 'Klik sekali lagi untuk konfirmasi reset Vault lokal';
+            return;
+          }
+          global.RC_CRYPTO_VAULT.zeroTraceLogout().then(function () {
+            initAuthGate();
+          });
         });
       }
 

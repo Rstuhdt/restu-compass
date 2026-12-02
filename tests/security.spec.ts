@@ -309,6 +309,24 @@ test.describe('RESTU COMPASS Zero-Trust Security Suite (SEC-T01 .. SEC-T10)', ()
     expect(workerRecordsJson).toContain('enc:v2:');
     expect(workerRecordsJson).not.toContain('Rapat Sovereign Rahasia');
 
+    // Reload & verify vault_meta persists, rejects wrong passphrase, and unlocks exact same vault
+    await page.addInitScript(() => {
+      window.RC_API_URL = '';
+    });
+    await page.reload();
+    await expect(page.locator('#rc-auth-submit')).toContainText('Buka Vault');
+    await page.fill('#rc-auth-vault-pass', 'WrongVaultPassword!2026');
+    await page.click('#rc-auth-submit');
+    await expect(page.locator('#rc-auth-error')).toContainText('salah');
+
+    await page.fill('#rc-auth-vault-pass', 'SuperSecretVaultKey!2026#XYZ');
+    await page.click('#rc-auth-submit');
+    await expect(page.locator('html')).not.toHaveClass(/rc-auth-locked/, { timeout: 25000 });
+    const reloadedEvents = await page.evaluate(() =>
+      window.RC_CRYPTO_VAULT.vaultGetJson('rc_custom_calendar_events_v1', [])
+    );
+    expect(JSON.stringify(reloadedEvents)).toContain('Rapat Sovereign Rahasia 2027');
+
     // Direct plaintext injection attempt to Worker /sync/push must be rejected HTTP 400
     const login2 = await harness.callWorker('/api/v1/auth/login', {
       method: 'POST',

@@ -1,0 +1,19 @@
+{
+  "name": "RESTU COMPASS",
+  "short_name": "RESTU COMPASS",
+  "description": "Personal Career Operating System 2026-2031",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF5FF",
+  "theme_color": "#0A84FF",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
